@@ -22,13 +22,25 @@ y se descarga el Excel con la plantilla oficial.
 
 Todos los campos se pueden corregir antes de generar.
 
+## Fase 2 (esta versión): mediciones y repositorio
+
+- **Nº de factura:** el campo viene con `FA` + año + `-` (FA26-, en 2027 FA27-); basta escribir el número.
+- **Mediciones** (2º bloque), igual que el Excel original:
+  - Se escriben (inicial, final y mínimos): voltaje, % voltaje, CCA 0ºC, CCA -18ºC, desc. 300A 2s y 50s.
+  - Se calculan (inicial y final), con las fórmulas de la plantilla:
+    % CCA -18 = CCA -18 / CCA cabecera × 100 · % CCA 0 = % CCA -18 + 0,03 · % desc = desc × 100 / mínimo.
+  - Mínimos: % fijos por defecto 100 / 85 / 95 / 100 / 100, editables.
+- **Repositorio** (pestaña Informes): lista con buscador y filtro por estado
+  (*Pendiente estado final* / *Terminado*). Se abre un informe, se completa y se descarga el Excel.
+- Airtable INFORMES: campos ESTADO, MEDICIONES (JSON) y ACTUALIZADO.
+
 ## Cómo funciona
 
 ```
 Web (public/index.html)
   └─ /api/facturas-dia  → Make (o Holded directo si hay HOLDED_API_KEY): facturas de un día
        La web busca la factura por interpolación de fechas (Holded no filtra por número)
-  └─ /api/registrar     → Make → Airtable "GARANTIAS VOLTA / INFORMES": siguiente nº y guarda
+  └─ /api/informes      → Make → Airtable "GARANTIAS VOLTA / INFORMES": listar, abrir, guardar (nuevo → siguiente nº)
   └─ plantilla-informe.xlsx se rellena en el navegador (JSZip) y se descarga
 ```
 

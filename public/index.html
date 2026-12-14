@@ -8,74 +8,104 @@
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --brand:#E53935; --brand-h:#EF4640; --brand-d:#C62828; --blue:#2E5FDE;
+    --brand:#E53935; --brand-h:#EF4640; --brand-d:#C62828;
     --bg:#F6F6F6; --card:#FFFFFF; --field:#FFFFFF; --line:#DBDBDB; --muted:#6E6E6E; --text:#121212; --soft:#EDEDED;
     --ok:#1E8E3E; --warn-bg:#FFF4E5; --warn:#8A4B00;
+    --ini:#FDECEA; --ini-b:#F3B4AE; --fin:#EAF6E3; --fin-b:#A9D58C;
   }
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
       --bg:#121212; --card:#1A1A1A; --field:#2B2B2B; --line:#3B3B3B; --muted:#A3A3A3; --text:#F2F2F2; --soft:#2B2B2B;
       --warn-bg:#3A2A12; --warn:#F5C26B; --ok:#5BD07A;
+      --ini:#3A1C1A; --ini-b:#7A3631; --fin:#1D2E17; --fin-b:#46713A;
     }
   }
   :root[data-theme="dark"]{
     --bg:#121212; --card:#1A1A1A; --field:#2B2B2B; --line:#3B3B3B; --muted:#A3A3A3; --text:#F2F2F2; --soft:#2B2B2B;
     --warn-bg:#3A2A12; --warn:#F5C26B; --ok:#5BD07A;
+    --ini:#3A1C1A; --ini-b:#7A3631; --fin:#1D2E17; --fin-b:#46713A;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-  .wrap{max-width:980px;margin:0 auto;padding:24px 16px 64px}
-  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+  .wrap{max-width:1000px;margin:0 auto;padding:24px 16px 64px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
   .brand{display:flex;align-items:center;gap:10px}
   .logo{width:38px;height:38px;border-radius:10px;background:var(--brand);display:grid;place-items:center;color:#fff;font:700 20px/1 Oswald,sans-serif}
   h1{font:600 26px/1.1 Oswald,"Arial Narrow",sans-serif;letter-spacing:.3px;margin:0;text-transform:uppercase}
   .sub{color:var(--muted);font-size:13px}
   .link{background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;font-size:13px;padding:6px}
   .link:hover{color:var(--text)}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+  .tabs{display:flex;gap:6px;margin-bottom:16px;border-bottom:2px solid var(--line)}
+  .tab{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:10px 14px;cursor:pointer;color:var(--muted);font:600 15px Oswald,sans-serif;letter-spacing:.6px;text-transform:uppercase}
+  .tab.activa{color:var(--text);border-bottom-color:var(--brand)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
   .buscar{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
   .buscar input{flex:1 1 220px;font:600 20px Oswald,sans-serif;letter-spacing:.5px;text-transform:uppercase}
   input,select{width:100%;background:var(--field);color:var(--text);border:2px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;outline:none}
   input:focus,select:focus{border-color:var(--brand)}
-  .btn{border:0;border-radius:999px;background:var(--brand);color:#fff;font:600 15px Oswald,sans-serif;letter-spacing:.6px;text-transform:uppercase;padding:12px 24px;cursor:pointer;transition:all .25s;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+  .btn{border:0;border-radius:999px;background:var(--brand);color:#fff;font:600 15px Oswald,sans-serif;letter-spacing:.6px;text-transform:uppercase;padding:12px 22px;cursor:pointer;transition:background-color .2s,box-shadow .2s;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
   .btn:hover:not(:disabled){background:var(--brand-h);box-shadow:0 0 0 1px rgba(229,57,53,.22),0 8px 40px -8px rgba(229,57,53,.35)}
   .btn:disabled{opacity:.55;cursor:default}
   .btn.sec{background:transparent;color:var(--text);border:2px solid var(--line)}
   .btn.sec:hover:not(:disabled){border-color:var(--brand);box-shadow:none;background:transparent}
   .estado{margin-top:12px;font-size:14px;color:var(--muted);min-height:20px}
-  .estado.error{color:var(--brand)}
-  .estado.ok{color:var(--ok)}
+  .estado.error{color:var(--brand)} .estado.ok{color:var(--ok)}
   .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:g .8s linear infinite;vertical-align:-2px;margin-right:6px}
   @keyframes g{to{transform:rotate(360deg)}}
-  .hoja{margin-top:18px}
-  .hoja h2{font:600 22px Oswald,sans-serif;text-transform:uppercase;margin:0 0 4px;letter-spacing:.4px}
+  h2{font:600 22px Oswald,sans-serif;text-transform:uppercase;margin:0;letter-spacing:.4px}
+  h3{font:600 17px Oswald,sans-serif;text-transform:uppercase;margin:22px 0 10px;letter-spacing:.4px}
+  .titulo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+  .badge{display:inline-block;border-radius:999px;padding:3px 10px;font:600 12px Oswald,sans-serif;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap}
+  .badge.pend{background:#FFE8B3;color:#7A4D00} .badge.term{background:#D7F0CC;color:#24561A} .badge.nuevo{background:var(--soft);color:var(--muted)}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px;margin-top:16px}
   .bloque{display:grid;gap:10px;align-content:start}
   .sep{grid-column:1/-1;border-top:1px dashed var(--line);margin:4px 0}
   .campo{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:10px}
   .campo label{font:600 13px Oswald,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
-  .campo .con-ud{display:flex;align-items:center;gap:8px}
-  .campo .ud{font:600 14px Oswald,sans-serif;color:var(--muted);width:22px}
+  .con-ud{display:flex;align-items:center;gap:8px}
+  .ud{font:600 14px Oswald,sans-serif;color:var(--muted);width:22px}
   .cliente{display:grid;grid-template-columns:140px 1fr;gap:8px}
   .fijo{padding:10px 12px;border-radius:10px;background:var(--soft);font-weight:600;font-variant-numeric:tabular-nums}
   .vacio{border-color:#E5A13A}
   .aviso{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:14px;margin-top:14px}
   .acciones{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:22px}
-  .numero{font:700 28px Oswald,sans-serif;color:var(--brand);font-variant-numeric:tabular-nums}
+  .numero{font:700 26px Oswald,sans-serif;color:var(--brand);font-variant-numeric:tabular-nums}
   .baterias{display:grid;gap:8px;margin-top:12px}
   .bat{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:2px solid var(--line);border-radius:12px;cursor:pointer}
-  .bat input{width:auto;margin-top:3px}
-  .bat.sel{border-color:var(--brand)}
-  .bat small{color:var(--muted);display:block}
+  .bat input{width:auto;margin-top:3px} .bat.sel{border-color:var(--brand)} .bat small{color:var(--muted);display:block}
+  /* mediciones */
+  .med-wrap{overflow-x:auto;margin:0 -4px;padding:0 4px}
+  table.med{width:100%;border-collapse:separate;border-spacing:0 4px;min-width:560px}
+  .med th{font:600 14px Oswald,sans-serif;letter-spacing:.5px;text-transform:uppercase;padding:8px;border-radius:10px 10px 0 0;text-align:center}
+  .med th.ini{background:var(--ini);border-bottom:3px solid #E53935}
+  .med th.fin,.med th.min{background:var(--fin);border-bottom:3px solid #7CB342}
+  .med td{padding:0 4px}
+  .med td.lbl{font:600 13px Oswald,sans-serif;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);white-space:nowrap;padding-right:10px}
+  .med td.lbl span{color:var(--text);opacity:.55;margin-left:4px}
+  .med input{padding:8px 10px;text-align:right;font-variant-numeric:tabular-nums}
+  .med .calc{padding:8px 10px;border-radius:10px;background:var(--soft);text-align:right;font-weight:600;font-variant-numeric:tabular-nums;min-height:39px}
+  .med tr.pc td.lbl{font-weight:500}
+  .nota{font-size:13px;color:var(--muted);margin-top:8px}
+  /* lista */
+  .filtros{display:flex;gap:10px;flex-wrap:wrap}
+  .filtros input{flex:1 1 260px} .filtros select{flex:0 0 200px}
+  table.lista{width:100%;border-collapse:collapse;margin-top:14px}
+  .lista th{text-align:left;font:600 12px Oswald,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);padding:8px;border-bottom:2px solid var(--line)}
+  .lista td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  .lista tr.fila{cursor:pointer} .lista tr.fila:hover td{background:var(--soft)}
+  .lista .n{font:700 16px Oswald,sans-serif;color:var(--brand);white-space:nowrap}
+  .lista small{color:var(--muted);display:block}
+  .vacia{padding:30px 10px;text-align:center;color:var(--muted)}
   .oculto{display:none!important}
   dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);padding:22px;max-width:380px;width:calc(100% - 32px)}
   dialog::backdrop{background:rgba(0,0,0,.45)}
-  dialog h3{font:600 20px Oswald,sans-serif;text-transform:uppercase;margin:0 0 6px}
+  dialog h3{margin-top:0}
   @media (max-width:720px){
     .grid{grid-template-columns:1fr}
     .campo{grid-template-columns:96px 1fr}
     .cliente{grid-template-columns:1fr}
     h1{font-size:21px}
+    .lista .opc{display:none}
   }
 </style>
 </head>
@@ -84,10 +114,7 @@
   <header>
     <div class="brand">
       <div class="logo">V</div>
-      <div>
-        <h1>Informe de garantías</h1>
-        <div class="sub">Volta Baterías · Atención al cliente</div>
-      </div>
+      <div><h1>Informe de garantías</h1><div class="sub">Volta Baterías · Atención al cliente</div></div>
     </div>
     <div>
       <button class="link" id="tema" type="button">Modo oscuro</button>
@@ -95,58 +122,96 @@
     </div>
   </header>
 
-  <section class="card">
-    <form class="buscar" id="formBuscar" autocomplete="off">
-      <input id="numFactura" placeholder="Nº de factura de Holded · FA26-44124" aria-label="Número de factura" required>
-      <button class="btn" id="btnBuscar" type="submit">Buscar factura <span aria-hidden="true">→</span></button>
-    </form>
-    <div class="estado" id="estado"></div>
-  </section>
+  <nav class="tabs">
+    <button class="tab activa" id="tabNuevo" type="button">Nuevo informe</button>
+    <button class="tab" id="tabLista" type="button">Informes</button>
+  </nav>
 
-  <section class="card hoja oculto" id="hoja">
-    <h2>Informe de revisión</h2>
-    <div class="sub">Revisa los datos que vienen de Holded. Puedes corregir cualquier campo antes de generar el informe.</div>
+  <!-- ============ EDITOR ============ -->
+  <div id="vistaEditor">
+    <section class="card" id="cardBuscar">
+      <form class="buscar" id="formBuscar" autocomplete="off">
+        <input id="numFactura" aria-label="Número de factura de Holded" required>
+        <button class="btn" id="btnBuscar" type="submit">Buscar factura <span aria-hidden="true">→</span></button>
+      </form>
+      <div class="estado" id="estado"></div>
+    </section>
 
-    <div class="baterias oculto" id="baterias"></div>
-
-    <div class="grid">
-      <div class="bloque">
-        <div class="campo"><label for="canal">Cliente</label>
-          <div class="cliente">
-            <select id="canal"></select>
-            <input id="nombre" placeholder="Nombre del cliente">
-          </div>
+    <section class="card oculto" id="hoja">
+      <div class="titulo">
+        <div>
+          <button class="link oculto" id="volver" type="button" style="padding-left:0">← Volver a la lista</button>
+          <h2>Informe de revisión <span class="numero" id="numeroTitulo"></span></h2>
         </div>
-        <div class="campo"><label for="telefono">Tlf</label><input id="telefono" inputmode="tel"></div>
-        <div class="campo"><label for="pedido">Pedido</label><input id="pedido"></div>
+        <span class="badge nuevo" id="badgeEstado">Sin guardar</span>
       </div>
-      <div class="bloque">
-        <div class="campo"><label for="factura">Nº factura</label><input id="factura"></div>
-        <div class="campo"><label for="ingen">Ingen</label><input id="ingen" value="YAGO"></div>
-        <div class="campo"><label for="fecha">Fecha</label><input id="fecha" placeholder="dd.mm.aaaa"></div>
-      </div>
-      <div class="sep"></div>
-      <div class="bloque">
-        <div class="campo"><label for="marca">Marca</label><input id="marca"></div>
-        <div class="campo"><label for="modelo">Modelo</label><input id="modelo"></div>
-        <div class="campo"><label>Número</label><div class="fijo" id="numero">Se asigna al generar</div></div>
-      </div>
-      <div class="bloque">
-        <div class="campo"><label for="voltaje">Voltaje</label><div class="con-ud"><input id="voltaje" inputmode="decimal"><span class="ud">V</span></div></div>
-        <div class="campo"><label for="capacidad">Capacidad</label><div class="con-ud"><input id="capacidad" inputmode="decimal"><span class="ud">Ah</span></div></div>
-        <div class="campo"><label for="cca">CCA -18ºC</label><div class="con-ud"><input id="cca" inputmode="numeric"><span class="ud">A</span></div></div>
-        <div class="campo"><label>CCA 0ºC</label><div class="con-ud"><div class="fijo" id="cca0" style="flex:1">—</div><span class="ud">A</span></div></div>
-      </div>
-    </div>
+      <div class="sub" id="subHoja">Revisa los datos que vienen de Holded. Puedes corregir cualquier campo.</div>
 
-    <div class="aviso oculto" id="avisoCampos"></div>
+      <div class="baterias oculto" id="baterias"></div>
 
-    <div class="acciones">
-      <button class="btn" id="btnGenerar" type="button">Generar informe <span aria-hidden="true">↓</span></button>
-      <button class="btn sec oculto" id="btnDescargar" type="button">Descargar otra vez</button>
-      <span class="numero oculto" id="numeroGrande"></span>
-    </div>
-    <div class="estado" id="estadoGen"></div>
+      <div class="grid">
+        <div class="bloque">
+          <div class="campo"><label for="canal">Cliente</label>
+            <div class="cliente"><select id="canal"></select><input id="nombre" placeholder="Nombre del cliente"></div>
+          </div>
+          <div class="campo"><label for="telefono">Tlf</label><input id="telefono" inputmode="tel"></div>
+          <div class="campo"><label for="pedido">Pedido</label><input id="pedido"></div>
+        </div>
+        <div class="bloque">
+          <div class="campo"><label for="factura">Nº factura</label><input id="factura"></div>
+          <div class="campo"><label for="ingen">Ingen</label><input id="ingen" value="YAGO"></div>
+          <div class="campo"><label for="fecha">Fecha</label><input id="fecha" placeholder="dd.mm.aaaa"></div>
+        </div>
+        <div class="sep"></div>
+        <div class="bloque">
+          <div class="campo"><label for="marca">Marca</label><input id="marca"></div>
+          <div class="campo"><label for="modelo">Modelo</label><input id="modelo"></div>
+          <div class="campo"><label>Número</label><div class="fijo" id="numero">Se asigna al guardar</div></div>
+        </div>
+        <div class="bloque">
+          <div class="campo"><label for="voltaje">Voltaje</label><div class="con-ud"><input id="voltaje" inputmode="decimal"><span class="ud">V</span></div></div>
+          <div class="campo"><label for="capacidad">Capacidad</label><div class="con-ud"><input id="capacidad" inputmode="decimal"><span class="ud">Ah</span></div></div>
+          <div class="campo"><label for="cca">CCA -18ºC</label><div class="con-ud"><input id="cca" inputmode="numeric"><span class="ud">A</span></div></div>
+          <div class="campo"><label>CCA 0ºC</label><div class="con-ud"><div class="fijo" id="cca0" style="flex:1">—</div><span class="ud">A</span></div></div>
+        </div>
+      </div>
+      <div class="aviso oculto" id="avisoCampos"></div>
+
+      <h3>Mediciones</h3>
+      <div class="med-wrap">
+        <table class="med" id="tablaMed">
+          <thead><tr><th></th><th class="ini">Estado inicial</th><th class="fin">Estado final</th><th class="min">Valores mínimos</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="nota">Las casillas grises se calculan solas con las fórmulas del Excel: % CCA -18ºC = CCA -18 ÷ CCA de la cabecera × 100 · % CCA 0ºC = % CCA -18 + 0,03 · % descarga = descarga × 100 ÷ valor mínimo.</div>
+
+      <div class="acciones">
+        <button class="btn" id="btnGuardar" type="button">Guardar</button>
+        <button class="btn sec" id="btnTerminar" type="button">Terminar informe ✓</button>
+        <button class="btn sec" id="btnExcel" type="button" disabled>Descargar Excel ↓</button>
+      </div>
+      <div class="estado" id="estadoGen"></div>
+    </section>
+  </div>
+
+  <!-- ============ LISTA ============ -->
+  <section class="card oculto" id="vistaLista">
+    <div class="titulo"><h2>Informes</h2><button class="btn sec" id="btnRecargar" type="button">Actualizar</button></div>
+    <form class="filtros" id="formFiltro" style="margin-top:14px" autocomplete="off">
+      <input id="buscarLista" placeholder="Buscar por nº informe, factura, cliente, modelo, pedido o teléfono">
+      <select id="filtroEstado">
+        <option value="">Todos</option>
+        <option value="pendientes">Pendientes de estado final</option>
+        <option value="terminados">Terminados</option>
+      </select>
+    </form>
+    <table class="lista">
+      <thead><tr><th>Nº</th><th>Cliente</th><th class="opc">Batería</th><th class="opc">Factura</th><th>Estado</th></tr></thead>
+      <tbody id="cuerpoLista"></tbody>
+    </table>
+    <div class="estado" id="estadoLista"></div>
+    <div class="acciones oculto" id="masWrap"><button class="btn sec" id="btnMas" type="button">Cargar más</button></div>
   </section>
 </div>
 
@@ -166,13 +231,20 @@
   "use strict";
   var G = window.Garantias;
   var $ = function(id){ return document.getElementById(id); };
-  var CAMPOS = ["nombre","telefono","pedido","factura","ingen","fecha","marca","modelo","voltaje","capacidad","cca"];
-  var estado = { datos:null, bateria:null, numero:null, archivo:null };
+  var CAB = ["nombre","telefono","pedido","factura","ingen","fecha","marca","modelo","voltaje","capacidad","cca"];
+  var COLS = ["i","f","m"];
+  // estado del informe abierto
+  var actual = { id:null, numero:null, estado:"", mediciones:G.nuevasMediciones(), sucio:false };
 
-  // ---------- almacenamiento local (con control de errores) ----------
   function leer(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
-  function guardar(k,v){ try{ v===null?localStorage.removeItem(k):localStorage.setItem(k,v); }catch(e){} }
+  function guardarLS(k,v){ try{ v===null?localStorage.removeItem(k):localStorage.setItem(k,v); }catch(e){} }
   var claveMem = leer("garantias_clave");
+  var nf0 = new Intl.NumberFormat("es-ES",{maximumFractionDigits:0});
+  var nf2 = new Intl.NumberFormat("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2});
+  function setEstado(id, html, tipo){ var el=$(id); el.className = "estado" + (tipo ? " " + tipo : ""); el.innerHTML = html; }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+  function aNum(v){ v = String(v==null?"":v).trim().replace(/\s/g,"").replace(",", "."); return v === "" || isNaN(Number(v)) ? null : Number(v); }
+  function aTxt(n){ return n==null ? "" : String(n).replace(".", ","); }
 
   // ---------- tema ----------
   function aplicarTema(t){
@@ -181,68 +253,117 @@
     $("tema").textContent = oscuro ? "Modo claro" : "Modo oscuro";
   }
   aplicarTema(leer("garantias_tema"));
-  $("tema").onclick = function(){
-    var oscuro = $("tema").textContent === "Modo claro";
-    var t = oscuro ? "light" : "dark"; guardar("garantias_tema", t); aplicarTema(t);
-  };
+  $("tema").onclick = function(){ var t = $("tema").textContent === "Modo claro" ? "light" : "dark"; guardarLS("garantias_tema", t); aplicarTema(t); };
 
   // ---------- clave ----------
   function pedirClave(){
     return new Promise(function(res){
-      $("inputClave").value = "";
-      $("dlgClave").showModal();
-      $("formClave").onsubmit = function(){ claveMem = $("inputClave").value.trim(); guardar("garantias_clave", claveMem); setTimeout(function(){ res(claveMem); }); };
+      $("inputClave").value = ""; $("dlgClave").showModal();
+      $("formClave").onsubmit = function(){ claveMem = $("inputClave").value.trim(); guardarLS("garantias_clave", claveMem); setTimeout(function(){ res(claveMem); }); };
     });
   }
   $("cambiarClave").onclick = pedirClave;
-
   async function api(ruta, cuerpo){
     if(!claveMem) await pedirClave();
     for(var intento=0; intento<2; intento++){
       var r = await fetch(ruta, { method:"POST", headers:{ "content-type":"application/json", "x-clave": claveMem || "" }, body: JSON.stringify(cuerpo) });
       var data = null; try{ data = await r.json(); }catch(e){}
-      if(r.status === 401 && intento === 0){ setEstado("estado", "Clave incorrecta. Vuelve a escribirla.", "error"); await pedirClave(); continue; }
+      if(r.status === 401 && intento === 0){ await pedirClave(); continue; }
       if(!r.ok) throw new Error((data && data.error) || ("Error " + r.status));
       return data;
     }
     throw new Error("Clave de acceso incorrecta");
   }
 
-  function setEstado(id, html, tipo){ var el=$(id); el.className = "estado" + (tipo ? " " + tipo : ""); el.innerHTML = html; }
-  var fmtDia = new Intl.DateTimeFormat("es-ES",{ weekday:"short", day:"numeric", month:"short", year:"numeric" });
+  // ---------- pestañas ----------
+  function irA(vista){
+    var lista = vista === "lista";
+    $("vistaLista").classList.toggle("oculto", !lista);
+    $("vistaEditor").classList.toggle("oculto", lista);
+    $("tabLista").classList.toggle("activa", lista);
+    $("tabNuevo").classList.toggle("activa", !lista);
+  }
+  $("tabNuevo").onclick = function(){ if(confirmarSalir()) { nuevoInforme(); irA("editor"); } };
+  $("tabLista").onclick = function(){ if(confirmarSalir()) { irA("lista"); cargarLista(true); } };
+  $("volver").onclick = $("tabLista").onclick;
+  function confirmarSalir(){ return !actual.sucio || window.confirm("Hay cambios sin guardar en este informe. ¿Salir sin guardar?"); }
+  window.addEventListener("beforeunload", function(e){ if(actual.sucio){ e.preventDefault(); e.returnValue = ""; } });
 
-  // ---------- buscar ----------
+  // ---------- canal ----------
+  (function(){ var sel=$("canal"); var o=document.createElement("option"); o.value=""; o.textContent="(sin canal)"; sel.appendChild(o);
+    G.CANALES.forEach(function(c){ var o=document.createElement("option"); o.value=o.textContent=c; sel.appendChild(o); }); })();
+
+  // ---------- tabla de mediciones ----------
+  (function(){
+    var tb = $("tablaMed").querySelector("tbody");
+    G.FILAS.forEach(function(f){
+      var tr = document.createElement("tr"); if(f.ud==="%") tr.className="pc";
+      var h = '<td class="lbl">' + esc(f.label) + '<span>' + f.ud + '</span></td>';
+      COLS.forEach(function(c){
+        var calc = f.calc && c !== "m";
+        h += calc ? '<td><div class="calc" data-c="'+c+'" data-k="'+f.k+'">—</div></td>'
+                  : '<td><input inputmode="decimal" data-c="'+c+'" data-k="'+f.k+'" aria-label="'+esc(f.label+" "+f.ud+" "+c)+'"></td>';
+      });
+      tr.innerHTML = h; tb.appendChild(tr);
+    });
+    tb.addEventListener("input", function(ev){
+      var el = ev.target; if(!el.dataset.k) return;
+      actual.mediciones[el.dataset.c][el.dataset.k] = aNum(el.value);
+      actual.sucio = true; recalcular();
+    });
+  })();
+
+  function pintarMediciones(){
+    var inputs = $("tablaMed").querySelectorAll("input");
+    Array.prototype.forEach.call(inputs, function(el){ el.value = aTxt(actual.mediciones[el.dataset.c][el.dataset.k]); });
+    recalcular();
+  }
+  function recalcular(){
+    var ccaNom = aNum($("cca").value);
+    $("cca0").textContent = ccaNom != null ? nf0.format(ccaNom * 1.15) : "—";
+    ["i","f"].forEach(function(c){
+      var r = G.calcularColumna(actual.mediciones[c], actual.mediciones.m, ccaNom);
+      Array.prototype.forEach.call($("tablaMed").querySelectorAll('.calc[data-c="'+c+'"]'), function(el){
+        var v = r[el.dataset.k]; el.textContent = v==null ? "—" : nf2.format(v);
+      });
+    });
+  }
+
+  // ---------- nuevo informe / buscar factura ----------
+  function prepararBuscador(){
+    var pref = G.prefijoFactura(new Date());
+    $("numFactura").value = pref; $("numFactura").placeholder = pref + "44124";
+  }
+  $("numFactura").addEventListener("focus", function(){ var el=this; setTimeout(function(){ el.setSelectionRange(el.value.length, el.value.length); }); });
+
+  function nuevoInforme(){
+    actual = { id:null, numero:null, estado:"", mediciones:G.nuevasMediciones(), sucio:false };
+    $("cardBuscar").classList.remove("oculto"); $("hoja").classList.add("oculto"); $("volver").classList.add("oculto");
+    prepararBuscador(); setEstado("estado","");
+  }
+
   $("formBuscar").onsubmit = async function(ev){
     ev.preventDefault();
-    var txt = $("numFactura").value.trim().toUpperCase();
+    var txt = G.normalizarFactura($("numFactura").value, new Date());
     $("numFactura").value = txt;
-    if(!G.parseNumeroFactura(txt)){ setEstado("estado","El número debe tener el formato FA26-44124.","error"); return; }
+    if(!G.parseNumeroFactura(txt)){ setEstado("estado","Escribe el número de factura, por ejemplo " + G.prefijoFactura(new Date()) + "44124.","error"); return; }
     $("btnBuscar").disabled = true; $("hoja").classList.add("oculto");
     setEstado("estado", '<span class="spin"></span>Buscando ' + txt + ' en Holded…');
+    var fmtDia = new Intl.DateTimeFormat("es-ES",{ weekday:"short", day:"numeric", month:"short" });
     try{
       var f = await G.localizarFactura(txt, function(desde, hasta, num){
         return api("/api/facturas-dia", { desde: desde, hasta: hasta, factura: num });
-      }, function(dia, n){
-        setEstado("estado", '<span class="spin"></span>Buscando ' + txt + ' en Holded… revisando facturas del ' + fmtDia.format(dia) + ' (' + n + ')');
-      });
-      mostrar(G.datosDeFactura(f));
+      }, function(dia, n){ setEstado("estado", '<span class="spin"></span>Buscando ' + txt + ' en Holded… facturas del ' + fmtDia.format(dia) + ' (' + n + ')'); });
+      mostrarFactura(G.datosDeFactura(f));
       setEstado("estado", "Factura " + f.docNumber + " encontrada.", "ok");
-    }catch(e){
-      setEstado("estado", e.message, "error");
-    }finally{ $("btnBuscar").disabled = false; }
+    }catch(e){ setEstado("estado", esc(e.message), "error"); }
+    finally{ $("btnBuscar").disabled = false; }
   };
 
-  function mostrar(d){
-    estado.datos = d; estado.numero = null; estado.archivo = null;
-    var sel = $("canal"); sel.innerHTML = "";
-    G.CANALES.forEach(function(c){ var o=document.createElement("option"); o.value=o.textContent=c; sel.appendChild(o); });
-    sel.value = d.canal;
-    $("nombre").value = d.nombre; $("telefono").value = d.telefono; $("pedido").value = d.pedido;
+  function mostrarFactura(d){
+    actual = { id:null, numero:null, estado:"", mediciones:G.nuevasMediciones(), sucio:true };
+    $("canal").value = d.canal; $("nombre").value = d.nombre; $("telefono").value = d.telefono; $("pedido").value = d.pedido;
     $("factura").value = d.factura; $("ingen").value = "YAGO"; $("fecha").value = d.fecha;
-    $("numero").textContent = "Se asigna al generar";
-    $("numeroGrande").classList.add("oculto"); $("btnDescargar").classList.add("oculto");
-    $("btnGenerar").disabled = false; setEstado("estadoGen","");
-
     var cont = $("baterias"); cont.innerHTML = "";
     if(d.productos.length > 1){
       cont.classList.remove("oculto");
@@ -257,88 +378,155 @@
       });
     } else cont.classList.add("oculto");
     elegir(d.productos[0] || {});
+    pintarCabeceraInforme(); pintarMediciones();
     $("hoja").classList.remove("oculto");
   }
-
   function elegir(p){
-    estado.bateria = p;
     $("marca").value = p.marca || ""; $("modelo").value = p.modelo || "";
-    $("voltaje").value = p.voltaje != null ? String(p.voltaje).replace(".", ",") : "";
-    $("capacidad").value = p.capacidad != null ? String(p.capacidad).replace(".", ",") : "";
-    $("cca").value = p.cca != null ? p.cca : "";
-    revisar();
+    $("voltaje").value = aTxt(p.voltaje); $("capacidad").value = aTxt(p.capacidad); $("cca").value = p.cca != null ? p.cca : "";
+    revisarCabecera(); recalcular();
   }
 
-  function numero(id){ var v = $(id).value.trim().replace(",", "."); return v === "" || isNaN(Number(v)) ? null : Number(v); }
-  function revisar(){
-    var cca = numero("cca");
-    $("cca0").textContent = cca != null ? new Intl.NumberFormat("es-ES",{maximumFractionDigits:0}).format(cca * 1.15) : "—";
+  function revisarCabecera(){
     var vacios = [];
     [["nombre","cliente"],["telefono","teléfono"],["pedido","pedido"],["fecha","fecha"],["marca","marca"],["modelo","modelo"],["voltaje","voltaje"],["capacidad","capacidad"],["cca","CCA -18ºC"]].forEach(function(c){
       var vacio = !$(c[0]).value.trim(); $(c[0]).classList.toggle("vacio", vacio); if(vacio) vacios.push(c[1]);
     });
     var av = $("avisoCampos");
-    if(vacios.length){ av.textContent = "Sin dato en Holded: " + vacios.join(", ") + ". Rellénalo a mano si lo tienes (las baterías de ciclo profundo y solares no llevan CCA)."; av.classList.remove("oculto"); }
+    if(vacios.length && !actual.id){ av.textContent = "Sin dato en Holded: " + vacios.join(", ") + ". Rellénalo a mano si lo tienes (las baterías de ciclo profundo y solares no llevan CCA)."; av.classList.remove("oculto"); }
     else av.classList.add("oculto");
   }
-  CAMPOS.forEach(function(id){ $(id).addEventListener("input", revisar); });
+  CAB.concat(["canal"]).forEach(function(id){ $(id).addEventListener("input", function(){ actual.sucio = true; revisarCabecera(); recalcular(); }); });
+
+  function pintarCabeceraInforme(){
+    $("numero").textContent = actual.numero || "Se asigna al guardar";
+    $("numeroTitulo").textContent = actual.numero || "";
+    var b = $("badgeEstado");
+    if(!actual.id){ b.className = "badge nuevo"; b.textContent = "Sin guardar"; }
+    else if(actual.estado === "Terminado"){ b.className = "badge term"; b.textContent = "Terminado"; }
+    else { b.className = "badge pend"; b.textContent = "Pendiente estado final"; }
+    $("btnTerminar").textContent = actual.estado === "Terminado" ? "Volver a pendiente" : "Terminar informe ✓";
+    $("btnExcel").disabled = !actual.id;
+    $("subHoja").textContent = actual.id ? "Completa o corrige las mediciones y guarda. Puedes descargar el Excel cuando quieras." : "Revisa los datos que vienen de Holded. Al guardar se asigna el nº de informe.";
+  }
 
   function cabecera(){
+    var canal = $("canal").value, nombre = $("nombre").value.trim();
     return {
-      cliente: ($("canal").value + " - " + $("nombre").value.trim()).replace(/\s+-\s+$/, ""),
+      cliente: canal ? canal + (nombre ? " - " + nombre : "") : nombre,
       factura: $("factura").value.trim(), telefono: $("telefono").value.trim(), ingen: $("ingen").value.trim(),
       pedido: $("pedido").value.trim(), fecha: $("fecha").value.trim(),
       marca: $("marca").value.trim(), modelo: $("modelo").value.trim(),
-      voltaje: numero("voltaje"), capacidad: numero("capacidad"), cca: numero("cca")
+      voltaje: aNum($("voltaje").value), capacidad: aNum($("capacidad").value), cca: aNum($("cca").value)
     };
   }
 
-  // ---------- generar ----------
-  $("btnGenerar").onclick = async function(){
+  // ---------- guardar / terminar ----------
+  async function guardar(nuevoEstado){
     var c = cabecera();
-    if(!c.factura || !c.marca){ setEstado("estadoGen","Falta el nº de factura o la marca.","error"); return; }
-    $("btnGenerar").disabled = true;
-    setEstado("estadoGen", '<span class="spin"></span>Reservando nº de informe…');
+    if(!c.factura || !c.marca){ setEstado("estadoGen","Falta el nº de factura o la marca.","error"); return false; }
+    var bot = [$("btnGuardar"), $("btnTerminar"), $("btnExcel")]; bot.forEach(function(b){ b.disabled = true; });
+    setEstado("estadoGen", '<span class="spin"></span>' + (actual.id ? "Guardando…" : "Guardando y asignando nº de informe…"));
     try{
-      var r = await api("/api/registrar", {
-        factura:c.factura, cliente:c.cliente, telefono:c.telefono, pedido:c.pedido, fecha:c.fecha,
-        marca:c.marca, modelo:c.modelo, voltaje:c.voltaje==null?"":c.voltaje, capacidad:c.capacidad==null?"":c.capacidad, cca:c.cca==null?"":c.cca, ingen:c.ingen
+      var inf = Object.assign({}, c, { mediciones: actual.mediciones, estado: nuevoEstado || actual.estado || "Pendiente estado final" });
+      var r = await api("/api/informes", { accion:"guardar", id: actual.id, informe: inf });
+      cargarEnEditor(r.informe);
+      setEstado("estadoGen", "Informe " + r.informe.numero + " guardado" + (r.informe.estado === "Terminado" ? " y terminado." : "."), "ok");
+      return true;
+    }catch(e){ setEstado("estadoGen", esc(e.message), "error"); return false; }
+    finally{ bot.forEach(function(b){ b.disabled = false; }); $("btnExcel").disabled = !actual.id; }
+  }
+  $("btnGuardar").onclick = function(){ guardar(); };
+  $("btnTerminar").onclick = function(){ guardar(actual.estado === "Terminado" ? "Pendiente estado final" : "Terminado"); };
+
+  // ---------- abrir informe guardado ----------
+  function cargarEnEditor(inf){
+    actual = { id: inf.id, numero: inf.numero, estado: inf.estado || "Pendiente estado final", mediciones: inf.mediciones || G.nuevasMediciones(), sucio:false };
+    ["i","f","m"].forEach(function(c){ if(!actual.mediciones[c]) actual.mediciones[c] = {}; });
+    var cli = inf.cliente || "", canal = "", nombre = cli, k = cli.indexOf(" - ");
+    if(k > 0 && G.CANALES.indexOf(cli.slice(0,k)) >= 0){ canal = cli.slice(0,k); nombre = cli.slice(k+3); }
+    else if(G.CANALES.indexOf(cli) >= 0){ canal = cli; nombre = ""; }
+    $("canal").value = canal; $("nombre").value = nombre;
+    $("telefono").value = inf.telefono; $("pedido").value = inf.pedido; $("factura").value = inf.factura;
+    $("ingen").value = inf.ingen || "YAGO"; $("fecha").value = inf.fecha; $("marca").value = inf.marca; $("modelo").value = inf.modelo;
+    $("voltaje").value = aTxt(inf.voltaje); $("capacidad").value = aTxt(inf.capacidad); $("cca").value = inf.cca != null ? inf.cca : "";
+    $("baterias").classList.add("oculto");
+    pintarCabeceraInforme(); pintarMediciones(); revisarCabecera();
+    $("hoja").classList.remove("oculto");
+    $("tabNuevo").classList.toggle("activa", !$("volver").classList.contains("oculto") ? false : true);
+  }
+  async function abrirInforme(id){
+    irA("editor"); $("hoja").classList.add("oculto"); $("volver").classList.remove("oculto");
+    $("cardBuscar").classList.remove("oculto"); $("formBuscar").classList.add("oculto");
+    setEstado("estadoGen",""); setEstado("estado", '<span class="spin"></span>Abriendo informe…');
+    try{
+      var r = await api("/api/informes", { accion:"obtener", id:id });
+      cargarEnEditor(r.informe); setEstado("estado","");
+      $("cardBuscar").classList.add("oculto");
+    }catch(e){ setEstado("estado", esc(e.message) + ' · <a href="#" id="reintentarLista">volver a la lista</a>', "error");
+      var a = $("reintentarLista"); if(a) a.onclick = function(ev){ ev.preventDefault(); irA("lista"); }; }
+    finally{ $("formBuscar").classList.remove("oculto"); }
+  }
+
+  // ---------- lista ----------
+  var lista = { offset:null, seq:0, t:null };
+  var fmtFecha = new Intl.DateTimeFormat("es-ES",{ day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit", timeZone:"Europe/Madrid" });
+  async function cargarLista(reiniciar){
+    var yo = ++lista.seq; // si llega otra búsqueda, esta respuesta se descarta
+    if(reiniciar){ lista.offset = null; $("cuerpoLista").innerHTML = ""; }
+    setEstado("estadoLista", '<span class="spin"></span>Cargando informes…'); $("masWrap").classList.add("oculto");
+    try{
+      var r = await api("/api/informes", { accion:"listar", buscar:$("buscarLista").value, estado:$("filtroEstado").value, offset: reiniciar ? null : lista.offset });
+      if(yo !== lista.seq) return;
+      lista.offset = r.offset;
+      var tb = $("cuerpoLista");
+      r.informes.forEach(function(inf){
+        var tr = document.createElement("tr"); tr.className = "fila";
+        var est = inf.estado === "Terminado" ? '<span class="badge term">Terminado</span>' : '<span class="badge pend">Pendiente</span>';
+        var cre = inf.creado ? fmtFecha.format(new Date(inf.creado)) : "";
+        tr.innerHTML = '<td><span class="n">' + esc(inf.numero) + '</span><small>' + esc(cre) + '</small></td>' +
+          '<td>' + esc(inf.cliente) + '<small>' + esc(inf.telefono) + '</small></td>' +
+          '<td class="opc">' + esc((inf.marca + " " + inf.modelo).trim()) + '</td>' +
+          '<td class="opc">' + esc(inf.factura) + '<small>' + esc(inf.fecha) + '</small></td>' +
+          '<td>' + est + '</td>';
+        tr.onclick = function(){ abrirInforme(inf.id); };
+        tb.appendChild(tr);
       });
-      estado.numero = r.numero;
-      $("numero").textContent = r.numero;
-      $("numeroGrande").textContent = r.numero; $("numeroGrande").classList.remove("oculto");
+      if(!tb.children.length) tb.innerHTML = '<tr><td colspan="5" class="vacia">No hay informes con ese filtro.</td></tr>';
+      setEstado("estadoLista", "");
+      $("masWrap").classList.toggle("oculto", !lista.offset);
+    }catch(e){ if(yo === lista.seq) setEstado("estadoLista", esc(e.message), "error"); }
+  }
+  $("btnMas").onclick = function(){ cargarLista(false); };
+  $("btnRecargar").onclick = function(){ cargarLista(true); };
+  $("filtroEstado").onchange = function(){ cargarLista(true); };
+  $("buscarLista").addEventListener("input", function(){ clearTimeout(lista.t); lista.t = setTimeout(function(){ cargarLista(true); }, 450); });
+  $("formFiltro").onsubmit = function(e){ e.preventDefault(); cargarLista(true); };
+
+  // ---------- Excel ----------
+  $("btnExcel").onclick = async function(){
+    if(actual.sucio && !(await guardar())) return;
+    try{
       setEstado("estadoGen", '<span class="spin"></span>Preparando el Excel…');
-      await crearExcel();
-      descargar();
-      $("btnDescargar").classList.remove("oculto");
-      setEstado("estadoGen", "Informe " + r.numero + " creado y guardado. Si cambias algún dato, pulsa «Descargar otra vez» (mantiene el mismo nº).", "ok");
-    }catch(e){
-      $("btnGenerar").disabled = false;
-      setEstado("estadoGen", e.message, "error");
-    }
-  };
-  $("btnDescargar").onclick = async function(){
-    try{ await crearExcel(); descargar(); }catch(e){ setEstado("estadoGen", e.message, "error"); }
+      var c = cabecera(); c.numero = actual.numero; c.mediciones = actual.mediciones;
+      var r = await fetch("plantilla-informe.xlsx", { cache:"no-cache" });
+      if(!r.ok) throw new Error("No se pudo cargar la plantilla del informe");
+      var zip = await JSZip.loadAsync(await r.arrayBuffer());
+      var ruta = "xl/worksheets/sheet1.xml";
+      zip.file(ruta, G.rellenarHoja(await zip.file(ruta).async("string"), c));
+      var blob = await zip.generateAsync({ type:"blob", mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", compression:"DEFLATE" });
+      var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+      a.download = "Informe garantia " + c.numero + " " + c.factura.replace(/[^A-Za-z0-9-]/g,"") + ".xlsx";
+      document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      setEstado("estadoGen", "Excel del informe " + c.numero + " descargado.", "ok");
+    }catch(e){ setEstado("estadoGen", esc(e.message), "error"); }
   };
 
-  async function crearExcel(){
-    var c = cabecera(); c.numero = estado.numero;
-    var r = await fetch("plantilla-informe.xlsx", { cache:"no-cache" });
-    if(!r.ok) throw new Error("No se pudo cargar la plantilla del informe");
-    var zip = await JSZip.loadAsync(await r.arrayBuffer());
-    var ruta = "xl/worksheets/sheet1.xml";
-    var xml = await zip.file(ruta).async("string");
-    zip.file(ruta, G.rellenarHoja(xml, c));
-    var blob = await zip.generateAsync({ type:"blob", mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", compression:"DEFLATE" });
-    estado.archivo = { blob: blob, nombre: "Informe garantia " + c.numero + " " + c.factura.replace(/[^A-Za-z0-9-]/g,"") + ".xlsx" };
-  }
-  function descargar(){
-    var a = document.createElement("a"); a.href = URL.createObjectURL(estado.archivo.blob); a.download = estado.archivo.nombre;
-    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  }
-
-  var q = new URLSearchParams(location.search).get("factura");
-  if(q){ $("numFactura").value = q; }
+  // ---------- inicio ----------
+  nuevoInforme();
+  var q = new URLSearchParams(location.search);
+  if(q.get("factura")) $("numFactura").value = G.normalizarFactura(q.get("factura"));
+  if(q.get("vista") === "informes"){ irA("lista"); cargarLista(true); }
 })();
 </script>
 </body>

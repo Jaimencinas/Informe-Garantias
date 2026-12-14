@@ -211,16 +211,72 @@
     else nueva = '<c r="' + ref + '"' + attrs + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(valor) + "</t></is></c>";
     return xml.replace(re, nueva);
   }
+  // ---------- 2º bloque: mediciones (igual que el Excel) ----------
+  // Se escriben: volt, pvolt, cca0, cca18, d2, d50 (inicial "i", final "f", mínimos "m").
+  // En mínimos los % son valores fijos editables (como en la plantilla).
+  var MINIMOS_DEFECTO = { pvolt: 100, pcca0: 85, pcca18: 95, pd2: 100, pd50: 100 };
+  var FILAS = [
+    { k: "volt", fila: 25, label: "Voltaje", ud: "V" },
+    { k: "pvolt", fila: 26, label: "% Voltaje", ud: "%" },
+    { k: "cca0", fila: 27, label: "CCA 0ºC", ud: "A" },
+    { k: "pcca0", fila: 28, label: "% CCA 0ºC", ud: "%", calc: true },
+    { k: "cca18", fila: 29, label: "CCA -18ºC", ud: "A" },
+    { k: "pcca18", fila: 30, label: "% CCA -18ºC", ud: "%", calc: true },
+    { k: "d2", fila: 31, label: "Desc. 300A 2s", ud: "V" },
+    { k: "d50", fila: 32, label: "Desc. 300A 50s", ud: "V" },
+    { k: "pd2", fila: 33, label: "Desc. 300A 2s", ud: "%", calc: true },
+    { k: "pd50", fila: 34, label: "Desc. 300A 50s", ud: "%", calc: true },
+  ];
+  function nuevasMediciones() {
+    var m = {};
+    Object.keys(MINIMOS_DEFECTO).forEach(function (k) { m[k] = MINIMOS_DEFECTO[k]; });
+    return { i: {}, f: {}, m: m };
+  }
+  function esNum(v) { return typeof v === "number" && isFinite(v); }
+  // Fórmulas de la plantilla (columnas C y G):
+  //   %CCA-18 = CCA-18 / K21 * 100 ; %CCA0 = %CCA-18 + 0,03 ; %Desc = Desc * 100 / mínimo
+  function calcularColumna(col, minimos, ccaNominal) {
+    var r = {};
+    r.pcca18 = esNum(col.cca18) && esNum(ccaNominal) && ccaNominal ? (col.cca18 / ccaNominal) * 100 : null;
+    r.pcca0 = esNum(r.pcca18) ? r.pcca18 + 0.03 : null;
+    r.pd2 = esNum(col.d2) && esNum(minimos.d2) && minimos.d2 ? (col.d2 * 100) / minimos.d2 : null;
+    r.pd50 = esNum(col.d50) && esNum(minimos.d50) && minimos.d50 ? (col.d50 * 100) / minimos.d50 : null;
+    return r;
+  }
+
+  // Nº de factura: siempre FA + año (2 cifras) + "-". Si escriben solo el número, se añade.
+  function prefijoFactura(fecha) {
+    return "FA" + String((fecha || new Date()).getFullYear()).slice(2) + "-";
+  }
+  function normalizarFactura(txt, fecha) {
+    var s = String(txt || "").trim().toUpperCase().replace(/\s+/g, "");
+    if (/^\d+$/.test(s)) return prefijoFactura(fecha) + s;
+    var m = s.match(/^FA(\d{2})-?(\d+)$/);
+    if (m) return "FA" + m[1] + "-" + m[2];
+    return s;
+  }
+
   function rellenarHoja(xml, c) {
     var celdas = {
       C14: c.cliente, K14: c.factura, C15: c.telefono, K15: c.ingen, C16: c.pedido, K16: c.fecha,
       C19: c.marca, K19: c.voltaje, C20: c.modelo, K20: c.capacidad, C21: c.numero, K21: c.cca,
     };
+    var med = c.mediciones;
+    if (med) {
+      FILAS.forEach(function (f) {
+        // C (inicial) y G (final): las filas calculadas conservan la fórmula de la plantilla
+        if (!f.calc) {
+          celdas["C" + f.fila] = esNum(med.i[f.k]) ? med.i[f.k] : null;
+          celdas["G" + f.fila] = esNum(med.f[f.k]) ? med.f[f.k] : null;
+        }
+        celdas["K" + f.fila] = esNum(med.m[f.k]) ? med.m[f.k] : null;
+      });
+    }
     Object.keys(celdas).forEach(function (ref) { xml = ponerCelda(xml, ref, celdas[ref]); });
     return xml;
   }
 
-  var api = { CANALES: CANALES, parseNumeroFactura: parseNumeroFactura, specs: specs, marcaModelo: marcaModelo, datosDeFactura: datosDeFactura, localizarFactura: localizarFactura, rellenarHoja: rellenarHoja, fechaTexto: fechaTexto };
+  var api = { CANALES: CANALES, FILAS: FILAS, MINIMOS_DEFECTO: MINIMOS_DEFECTO, nuevasMediciones: nuevasMediciones, calcularColumna: calcularColumna, prefijoFactura: prefijoFactura, normalizarFactura: normalizarFactura, parseNumeroFactura: parseNumeroFactura, specs: specs, marcaModelo: marcaModelo, datosDeFactura: datosDeFactura, localizarFactura: localizarFactura, rellenarHoja: rellenarHoja, fechaTexto: fechaTexto };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Garantias = api;
 })(this);

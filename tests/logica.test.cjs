@@ -51,3 +51,22 @@ assert.deepStrictEqual(G.marcaModelo("‎LANDPORT MA-LTZ10S-BS."), { marca: "LAN
   assert.ok(out.includes('<c r="K14" s="59" t="inlineStr">'));
   console.log("OK: todas las pruebas pasan");
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// ---------- Fase 2 ----------
+(async () => {
+  const hoy = new Date(2026, 11, 14);
+  assert.strictEqual(G.prefijoFactura(hoy), "FA26-");
+  assert.strictEqual(G.prefijoFactura(new Date(2027, 0, 2)), "FA27-");
+  assert.strictEqual(G.normalizarFactura("44124", hoy), "FA26-44124");
+  assert.strictEqual(G.normalizarFactura("fa26-44124", hoy), "FA26-44124");
+  assert.strictEqual(G.normalizarFactura(" Fa26 44124 ", hoy), "FA26-44124");
+  assert.strictEqual(G.normalizarFactura("FA2644124", hoy), "FA26-44124");
+  // Fórmulas del Excel con el informe de Javier Pérez (CCA nominal 760)
+  const m = { volt: 13.12, pvolt: 100, cca0: 682, pcca0: 85, cca18: 721, pcca18: 95, d2: 10.57, d50: 10.89, pd2: 100, pd50: 100 };
+  const fin = G.calcularColumna({ cca18: 800, d2: 10.64, d50: 10.92 }, m, 760);
+  const ini = G.calcularColumna({ cca18: 351, d2: 0, d50: 0 }, m, 760);
+  const r2 = (x) => Math.round(x * 100) / 100;
+  assert.deepStrictEqual([r2(fin.pcca18), r2(fin.pcca0), r2(fin.pd2), r2(fin.pd50)], [105.26, 105.29, 100.66, 100.28]);
+  assert.deepStrictEqual([r2(ini.pcca18), r2(ini.pcca0), r2(ini.pd2), r2(ini.pd50)], [46.18, 46.21, 0, 0]);
+  console.log("OK: fase 2");
+})().catch((e) => { console.error(e); process.exit(1); });
