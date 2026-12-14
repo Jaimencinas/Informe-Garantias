@@ -1,0 +1,8 @@
+{
+  "name": "informe-garantias",
+  "private": true,
+  "description": "Web de atención al cliente de Volta Baterías: rellena la cabecera del informe de revisión de garantías desde la factura de Holded.",
+  "devDependencies": {
+    "@netlify/functions": "^2.8.2"
+  }
+}

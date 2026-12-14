@@ -1,0 +1,53 @@
+// Pruebas de la lógica: node tests/logica.test.cjs
+const assert = require("assert");
+const G = require("../public/logica.js");
+
+const factura = {
+  docNumber: "FA26-44124", contactName: "TIENDA AMAZON SELLER", date: 1796943600,
+  notes: "Albarán #AA26-51013<br><br>Pedido de venta #PVA26-51013<br><br>Nº Pedido: 403-0000000-0000000.\nGARANTÍA 24 MESES",
+  shippingData: "CLIENTE DE PRUEBA\nCalle Falsa 1\nMadrid 28001\nEspaña\nContactar con el comprador:\tCLIENTE\nTeléfono:\t600000000",
+  products: [
+    { name: "TUDOR TL700", desc: "Batería TUDOR EFB START-STOP TL700 12V 70Ah 720A EN +Dcha. (278x175x190 mm).", units: 1 },
+    { name: "Portes", desc: "", units: 1 },
+  ],
+};
+const d = G.datosDeFactura(factura);
+assert.strictEqual(d.canal, "Amazon");
+assert.strictEqual(d.nombre, "CLIENTE DE PRUEBA");
+assert.strictEqual(d.telefono, "600000000");
+assert.strictEqual(d.pedido, "403-0000000-0000000");
+assert.strictEqual(d.fecha, "11.12.2026");
+assert.strictEqual(d.productos.length, 1);
+assert.deepStrictEqual([d.productos[0].marca, d.productos[0].modelo, d.productos[0].voltaje, d.productos[0].capacidad, d.productos[0].cca], ["TUDOR", "TL700", 12, 70, 720]);
+
+const casos = [
+  ["Batería VOLTA CLASSIC 12V 95Ah 760A EN +Dcha. (353x175x190 mm).", [12, 95, 760]],
+  ["Batería Moto LANDPORT AGM MA-LTZ10S-BS 12V 8,6Ah C10 190A CCA 150x88x93 mm.", [12, 8.6, 190]],
+  ["Batería YUASA YTX7A-BS 12V 6Ah 105A EN +Izq (151x88x94 mm).", [12, 6, 105]],
+  ["Batería BOSCH S5A08 AGM S&S 12V 70Ah 760A EN +Dcha Medidas: 278x175x190 mm.", [12, 70, 760]],
+  ["Batería VOLTA SOLAR AGM 12V 200Ah C100 - 185Ah C20 +Izq. (513x223x223 mm).", [12, 200, null]],
+];
+for (const [t, esp] of casos) { const s = G.specs(t); assert.deepStrictEqual([s.voltaje, s.capacidad, s.cca], esp, t); }
+assert.deepStrictEqual(G.marcaModelo("‎LANDPORT MA-LTZ10S-BS."), { marca: "LANDPORT", modelo: "MA-LTZ10S-BS" });
+
+// Búsqueda simulada: un año de facturas
+(async () => {
+  const dias = []; let n = 1;
+  for (let i = 0; i < 348; i++) { const f = new Date(2026, 0, 1 + i); const k = f.getDay() === 0 ? 0 : 100 + (i * 37) % 80; const arr = []; for (let j = 0; j < k; j++) arr.push(n++); dias.push({ f, arr }); }
+  const hoy = new Date(2026, 11, 14);
+  for (const t of [1, 777, 20000, n - 1]) {
+    let llamadas = 0;
+    const buscar = async (desde) => { llamadas++; const dia = dias.find((x) => x.f.getTime() === desde * 1000); const arr = dia ? dia.arr : []; return { numeros: arr.map((v) => "FA26-" + v), factura: arr.includes(t) ? { docNumber: "FA26-" + t } : null }; };
+    const r = await G.localizarFactura("FA26-" + t, buscar, null, hoy);
+    assert.strictEqual(r.docNumber, "FA26-" + t);
+    assert.ok(llamadas <= 8, "demasiadas consultas: " + llamadas);
+  }
+  await assert.rejects(G.localizarFactura("FA26-" + (n + 3), async (desde) => { const dia = dias.find((x) => x.f.getTime() === desde * 1000); return { numeros: (dia ? dia.arr : []).map((v) => "FA26-" + v), factura: null }; }, null, hoy));
+  // Excel
+  const xml = '<row><c r="C14" s="77"/><c r="K14" s="59" t="s"><v>3</v></c><c r="C15" s="80"/><c r="K15" s="9"/><c r="C16" s="1"/><c r="K16" s="1"/><c r="C19" s="1"/><c r="K19" s="1"/><c r="C20" s="1"/><c r="K20" s="1"/><c r="C21" s="1"/><c r="K21" s="1"/></row>';
+  const out = G.rellenarHoja(xml, { cliente: "Amazon - A & B", factura: "FA26-1", telefono: "600", ingen: "YAGO", pedido: "x", fecha: "11.12.2026", marca: "TUDOR", modelo: "TL700", voltaje: 12, capacidad: 70, cca: 720, numero: "26A1125" });
+  assert.ok(out.includes('<c r="C14" s="77" t="inlineStr"><is><t xml:space="preserve">Amazon - A &amp; B</t></is></c>'));
+  assert.ok(out.includes('<c r="K21" s="1"><v>720</v></c>'));
+  assert.ok(out.includes('<c r="K14" s="59" t="inlineStr">'));
+  console.log("OK: todas las pruebas pasan");
+})().catch((e) => { console.error(e); process.exit(1); });
