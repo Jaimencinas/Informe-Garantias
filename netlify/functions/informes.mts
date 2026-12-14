@@ -4,6 +4,7 @@
 //   { accion: "listar",  buscar?, estado?: "pendientes"|"terminados", offset? }
 //   { accion: "obtener", id }
 //   { accion: "guardar", id?, informe: { cabecera..., estado, mediciones } }
+//   { accion: "eliminar" | "recuperar", id }   (eliminar = marcar como Eliminado, no se borra)
 //        sin id → reserva el siguiente nº (26A1126…) y crea el registro
 import type { Config } from "@netlify/functions"
 
@@ -36,7 +37,7 @@ const F = {
 } as const
 const TEXTO = ["factura", "cliente", "telefono", "pedido", "fecha", "marca", "modelo", "ingen"] as const
 const NUMERO = ["voltaje", "capacidad", "cca"] as const
-const ESTADOS = ["Pendiente estado final", "Terminado"]
+const ESTADOS = ["Pendiente estado final", "Terminado", "Eliminado"]
 
 async function make(payload: Record<string, unknown>) {
   const hook = Netlify.env.get("MAKE_WEBHOOK_URL")
@@ -136,7 +137,9 @@ export default async (req: Request) => {
       const b = limpiarBusqueda(String(body.buscar || ""))
       if (b) cond.push(`SEARCH("${b}", LOWER({Nº INFORME}&" "&{Nº FACTURA}&" "&{CLIENTE}&" "&{MARCA}&" "&{MODELO}&" "&{PEDIDO}&" "&{TELEFONO}))`)
       if (body.estado === "terminados") cond.push(`{ESTADO}="Terminado"`)
-      if (body.estado === "pendientes") cond.push(`{ESTADO}!="Terminado"`)
+      else if (body.estado === "pendientes") cond.push(`AND({ESTADO}!="Terminado",{ESTADO}!="Eliminado")`)
+      else if (body.estado === "eliminados") cond.push(`{ESTADO}="Eliminado"`)
+      else cond.push(`{ESTADO}!="Eliminado"`)
       if (cond.length) q.set("filterByFormula", cond.length > 1 ? `AND(${cond.join(",")})` : cond[0])
       if (body.offset) q.set("offset", String(body.offset))
       const r = await airtable("GET", "?" + q.toString())
@@ -146,6 +149,17 @@ export default async (req: Request) => {
     if (body.accion === "obtener") {
       if (!/^rec[A-Za-z0-9]{14}$/.test(String(body.id))) return json({ error: "Informe no válido" }, 400)
       const r = await airtable("GET", "/" + body.id + "?returnFieldsByFieldId=true")
+      return json({ informe: aWeb(r) })
+    }
+
+    if (body.accion === "eliminar" || body.accion === "recuperar") {
+      // No se borra de Airtable: se marca como Eliminado (se puede recuperar y el nº no se reutiliza)
+      if (!/^rec[A-Za-z0-9]{14}$/.test(String(body.id))) return json({ error: "Informe no válido" }, 400)
+      const estado = body.accion === "eliminar" ? "Eliminado" : "Pendiente estado final"
+      const r = await airtable("PATCH", "/" + body.id, {
+        typecast: true, returnFieldsByFieldId: true,
+        fields: { [F.estado]: estado, [F.actualizado]: new Date().toISOString() },
+      })
       return json({ informe: aWeb(r) })
     }
 

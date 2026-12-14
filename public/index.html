@@ -56,7 +56,9 @@
   h3{font:600 17px Oswald,sans-serif;text-transform:uppercase;margin:22px 0 10px;letter-spacing:.4px}
   .titulo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
   .badge{display:inline-block;border-radius:999px;padding:3px 10px;font:600 12px Oswald,sans-serif;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap}
-  .badge.pend{background:#FFE8B3;color:#7A4D00} .badge.term{background:#D7F0CC;color:#24561A} .badge.nuevo{background:var(--soft);color:var(--muted)}
+  .badge.pend{background:#FFE8B3;color:#7A4D00} .badge.term{background:#D7F0CC;color:#24561A} .badge.nuevo{background:var(--soft);color:var(--muted)} .badge.elim{background:#F6D3D1;color:#8E1B16}
+  .btn.peligro{background:transparent;color:var(--brand);border:2px solid transparent;margin-left:auto}
+  .btn.peligro:hover:not(:disabled){border-color:var(--brand);box-shadow:none;background:transparent}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px;margin-top:16px}
   .bloque{display:grid;gap:10px;align-content:start}
   .sep{grid-column:1/-1;border-top:1px dashed var(--line);margin:4px 0}
@@ -190,6 +192,7 @@
         <button class="btn" id="btnGuardar" type="button">Guardar</button>
         <button class="btn sec" id="btnTerminar" type="button">Terminar informe ✓</button>
         <button class="btn sec" id="btnExcel" type="button" disabled>Descargar Excel ↓</button>
+        <button class="btn peligro oculto" id="btnEliminar" type="button">Eliminar informe</button>
       </div>
       <div class="estado" id="estadoGen"></div>
     </section>
@@ -204,6 +207,7 @@
         <option value="">Todos</option>
         <option value="pendientes">Pendientes de estado final</option>
         <option value="terminados">Terminados</option>
+        <option value="eliminados">Eliminados</option>
       </select>
     </form>
     <table class="lista">
@@ -404,9 +408,14 @@
     var b = $("badgeEstado");
     if(!actual.id){ b.className = "badge nuevo"; b.textContent = "Sin guardar"; }
     else if(actual.estado === "Terminado"){ b.className = "badge term"; b.textContent = "Terminado"; }
+    else if(actual.estado === "Eliminado"){ b.className = "badge elim"; b.textContent = "Eliminado"; }
     else { b.className = "badge pend"; b.textContent = "Pendiente estado final"; }
     $("btnTerminar").textContent = actual.estado === "Terminado" ? "Volver a pendiente" : "Terminar informe ✓";
     $("btnExcel").disabled = !actual.id;
+    var elim = actual.estado === "Eliminado";
+    $("btnEliminar").classList.toggle("oculto", !actual.id);
+    $("btnEliminar").textContent = elim ? "Recuperar informe" : "Eliminar informe";
+    $("btnGuardar").classList.toggle("oculto", elim); $("btnTerminar").classList.toggle("oculto", elim);
     $("subHoja").textContent = actual.id ? "Completa o corrige las mediciones y guarda. Puedes descargar el Excel cuando quieras." : "Revisa los datos que vienen de Holded. Al guardar se asigna el nº de informe.";
   }
 
@@ -437,6 +446,19 @@
     finally{ bot.forEach(function(b){ b.disabled = false; }); $("btnExcel").disabled = !actual.id; }
   }
   $("btnGuardar").onclick = function(){ guardar(); };
+  $("btnEliminar").onclick = async function(){
+    var recuperar = actual.estado === "Eliminado";
+    if(!recuperar && !window.confirm("¿Eliminar el informe " + actual.numero + "?\n\nDesaparecerá de la lista. Si te equivocas, puedes recuperarlo en Informes → filtro «Eliminados».")) return;
+    $("btnEliminar").disabled = true;
+    setEstado("estadoGen", '<span class="spin"></span>' + (recuperar ? "Recuperando…" : "Eliminando…"));
+    try{
+      var r = await api("/api/informes", { accion: recuperar ? "recuperar" : "eliminar", id: actual.id });
+      cargarEnEditor(r.informe);
+      if(recuperar) setEstado("estadoGen", "Informe " + r.informe.numero + " recuperado (queda como pendiente).", "ok");
+      else { setEstado("estadoGen",""); actual.sucio = false; irA("lista"); await cargarLista(true); setEstado("estadoLista", "Informe " + r.informe.numero + " eliminado. Puedes recuperarlo con el filtro «Eliminados».", "ok"); }
+    }catch(e){ setEstado("estadoGen", esc(e.message), "error"); }
+    finally{ $("btnEliminar").disabled = false; }
+  };
   $("btnTerminar").onclick = function(){ guardar(actual.estado === "Terminado" ? "Pendiente estado final" : "Terminado"); };
 
   // ---------- abrir informe guardado ----------
@@ -482,7 +504,7 @@
       var tb = $("cuerpoLista");
       r.informes.forEach(function(inf){
         var tr = document.createElement("tr"); tr.className = "fila";
-        var est = inf.estado === "Terminado" ? '<span class="badge term">Terminado</span>' : '<span class="badge pend">Pendiente</span>';
+        var est = inf.estado === "Terminado" ? '<span class="badge term">Terminado</span>' : inf.estado === "Eliminado" ? '<span class="badge elim">Eliminado</span>' : '<span class="badge pend">Pendiente</span>';
         var cre = inf.creado ? fmtFecha.format(new Date(inf.creado)) : "";
         tr.innerHTML = '<td><span class="n">' + esc(inf.numero) + '</span><small>' + esc(cre) + '</small></td>' +
           '<td>' + esc(inf.cliente) + '<small>' + esc(inf.telefono) + '</small></td>' +
