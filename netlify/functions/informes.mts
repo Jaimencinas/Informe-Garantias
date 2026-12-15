@@ -34,8 +34,16 @@ const F = {
   estado: "fldKauKJfYvaGSzmW",
   mediciones: "fldI55pJQK0bWsoJO",
   actualizado: "fldqSiq0mGa8bbVVe",
+  resultado: "fldUN1TOoWDKBehHS",
+  direccion: "fldxi0Q3CiFLbpY5L",
+  direccionNueva: "flda1PpdlzkDTJkwd",
+  prestamo: "fldNdOq4p4i4YXVBn",
+  observaciones: "fldvggxBsLo6XIXGA",
+  infoAdicional: "fldiQ6KRKolVt3VhC",
 } as const
-const TEXTO = ["factura", "cliente", "telefono", "pedido", "fecha", "marca", "modelo", "ingen"] as const
+const TEXTO = ["factura", "cliente", "telefono", "pedido", "fecha", "marca", "modelo", "ingen", "direccion", "direccionNueva", "prestamo"] as const
+const TEXTO_LARGO = ["observaciones", "infoAdicional"] as const
+const RESULTADOS = ["OK", "NO OK"]
 const NUMERO = ["voltaje", "capacidad", "cca"] as const
 const ESTADOS = ["Pendiente estado final", "Terminado", "Eliminado"]
 
@@ -65,6 +73,8 @@ const NOMBRES: Record<string, string> = {
   [F.marca]: "MARCA", [F.modelo]: "MODELO", [F.voltaje]: "VOLTAJE", [F.capacidad]: "CAPACIDAD",
   [F.cca]: "CCA -18", [F.ingen]: "INGEN", [F.creado]: "CREADO", [F.estado]: "ESTADO",
   [F.mediciones]: "MEDICIONES", [F.actualizado]: "ACTUALIZADO",
+  [F.resultado]: "RESULTADO", [F.direccion]: "DIRECCION", [F.direccionNueva]: "DIRECCION NUEVA",
+  [F.prestamo]: "PRESTAMO", [F.observaciones]: "OBSERVACIONES", [F.infoAdicional]: "INFO ADICIONAL",
 }
 
 function aWeb(rec: any) {
@@ -94,6 +104,12 @@ function aWeb(rec: any) {
     creado: f[F.creado] || rec.createdTime || "",
     actualizado: f[F.actualizado] || "",
     estado: typeof est === "string" ? est : est?.name || "",
+    resultado: typeof f[F.resultado] === "string" ? f[F.resultado] : f[F.resultado]?.name || "",
+    direccion: f[F.direccion] || "",
+    direccionNueva: f[F.direccionNueva] || "",
+    prestamo: f[F.prestamo] || "",
+    observaciones: f[F.observaciones] || "",
+    infoAdicional: f[F.infoAdicional] || "",
     mediciones,
   }
 }
@@ -105,6 +121,8 @@ function camposDesdeWeb(inf: any) {
     const n = inf[k] === "" || inf[k] === null ? null : Number(inf[k])
     out[F[k]] = Number.isFinite(n as number) ? n : null
   }
+  for (const k of TEXTO_LARGO) if (k in inf) out[F[k]] = String(inf[k] ?? "").slice(0, 5000)
+  if ("resultado" in inf) out[F.resultado] = RESULTADOS.includes(inf.resultado) ? inf.resultado : null
   if (inf.estado && ESTADOS.includes(inf.estado)) out[F.estado] = inf.estado
   if (inf.mediciones) out[F.mediciones] = JSON.stringify(inf.mediciones).slice(0, 20000)
   out[F.actualizado] = new Date().toISOString()

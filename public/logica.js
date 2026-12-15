@@ -88,6 +88,17 @@
       if (mpv) pedido = mpv[1];
     }
 
+    // Dirección de envío: líneas tras el nombre, sin país ni datos de contacto
+    var dirLineas = [];
+    for (var di = 0; di < lineasEnvio.length; di++) {
+      var ln = lineasEnvio[di];
+      if (/^(Contactar|Tel[eé]fono|Email|E-mail)/i.test(ln)) break;
+      if (di === 0 && (marketplace || ln.toLowerCase() === nombre.toLowerCase())) continue;
+      if (/^(Espa[ñn]a|Spain)$/i.test(ln)) continue;
+      dirLineas.push(ln.replace(/\s+/g, " "));
+    }
+    var direccion = dirLineas.join(", ");
+
     var productos = (f.products || []).map(function (p) {
       var mm = marcaModelo(p.name || p.sku || "");
       var sp = specs(p.desc || p.name || "");
@@ -112,6 +123,7 @@
       telefono: tel,
       pedido: pedido,
       fecha: fechaTexto(f.date),
+      direccion: direccion,
       productos: baterias.length ? baterias : productos,
     };
   }
@@ -203,7 +215,10 @@
   function ponerCelda(xml, ref, valor) {
     var re = new RegExp('<c r="' + ref + '"([^>]*?)(?:/>|>[\\s\\S]*?</c>)');
     var m = xml.match(re);
-    if (!m) throw new Error("La plantilla no tiene la celda " + ref);
+    if (!m) {
+      if (valor === null || valor === undefined || valor === "") return xml;
+      throw new Error("La plantilla no tiene la celda " + ref);
+    }
     var attrs = m[1].replace(/\s+t="[^"]*"/, "");
     var nueva;
     if (valor === null || valor === undefined || valor === "") nueva = '<c r="' + ref + '"' + attrs + "/>";
@@ -211,16 +226,19 @@
     else nueva = '<c r="' + ref + '"' + attrs + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(valor) + "</t></is></c>";
     return xml.replace(re, nueva);
   }
-  // ---------- 2º bloque: mediciones (igual que el Excel) ----------
-  // Se escriben: volt, pvolt, cca0, cca18, d2, d50 (inicial "i", final "f", mínimos "m").
-  // En mínimos los % son valores fijos editables (como en la plantilla).
-  var MINIMOS_DEFECTO = { pvolt: 100, pcca0: 85, pcca18: 95, pd2: 100, pd50: 100 };
+  // ---------- 2º bloque: mediciones (igual que la plantilla del Excel) ----------
+  // Inicial "i" y final "f": se escriben volt, pvolt, cca18, d2, d50. El resto lo calculan
+  // las fórmulas de la plantilla. Mínimos "m": se escriben volt, d2, d50 y los % (fijos por defecto).
+  //   K22 = K21 × 1,15            (CCA 0ºC de la cabecera)
+  //   %CCA-18 = CCA-18 / K21 × 100      %CCA0 = %CCA-18 + 0,03      CCA0 = %CCA0 / 100 × K22
+  //   %Desc = Desc × 100 / mínimo       Mínimos: CCA0 = K22 × 0,85   CCA-18 = K21 × 0,85
+  var MINIMOS_DEFECTO = { pvolt: 100, pcca0: 85, pcca18: 85, pd2: 100, pd50: 100 };
   var FILAS = [
     { k: "volt", fila: 25, label: "Voltaje", ud: "V" },
     { k: "pvolt", fila: 26, label: "% Voltaje", ud: "%" },
-    { k: "cca0", fila: 27, label: "CCA 0ºC", ud: "A" },
+    { k: "cca0", fila: 27, label: "CCA 0ºC", ud: "A", calc: true, calcM: true },
     { k: "pcca0", fila: 28, label: "% CCA 0ºC", ud: "%", calc: true },
-    { k: "cca18", fila: 29, label: "CCA -18ºC", ud: "A" },
+    { k: "cca18", fila: 29, label: "CCA -18ºC", ud: "A", calcM: true },
     { k: "pcca18", fila: 30, label: "% CCA -18ºC", ud: "%", calc: true },
     { k: "d2", fila: 31, label: "Desc. 300A 2s", ud: "V" },
     { k: "d50", fila: 32, label: "Desc. 300A 50s", ud: "V" },
@@ -233,16 +251,48 @@
     return { i: {}, f: {}, m: m };
   }
   function esNum(v) { return typeof v === "number" && isFinite(v); }
-  // Fórmulas de la plantilla (columnas C y G):
-  //   %CCA-18 = CCA-18 / K21 * 100 ; %CCA0 = %CCA-18 + 0,03 ; %Desc = Desc * 100 / mínimo
   function calcularColumna(col, minimos, ccaNominal) {
     var r = {};
+    var k22 = esNum(ccaNominal) ? ccaNominal * 1.15 : null;
     r.pcca18 = esNum(col.cca18) && esNum(ccaNominal) && ccaNominal ? (col.cca18 / ccaNominal) * 100 : null;
     r.pcca0 = esNum(r.pcca18) ? r.pcca18 + 0.03 : null;
+    r.cca0 = esNum(r.pcca0) && esNum(k22) ? (r.pcca0 / 100) * k22 : null;
     r.pd2 = esNum(col.d2) && esNum(minimos.d2) && minimos.d2 ? (col.d2 * 100) / minimos.d2 : null;
     r.pd50 = esNum(col.d50) && esNum(minimos.d50) && minimos.d50 ? (col.d50 * 100) / minimos.d50 : null;
     return r;
   }
+  function calcularMinimos(ccaNominal) {
+    if (!esNum(ccaNominal)) return { cca0: null, cca18: null };
+    return { cca0: ccaNominal * 1.15 * 0.85, cca18: ccaNominal * 0.85 };
+  }
+
+  // ---------- Observaciones (reglas de Jaime) ----------
+  // Está bien si en el estado final: % voltaje = 100 y las dos descargas ≥ 100 %.
+  //  · Bien → frase según % voltaje inicial (0 / 1-99 / 100) + dos frases fijas.
+  //  · Mal  → % voltaje final 100: "baja capacidad de descarga"; menor: "cortocircuito en vaso Nº 1-6".
+  var TXT_FIJO_1 = "Tras revisión y puesta en marcha, los valores obtenidos son superiores a fábrica.";
+  var TXT_FIJO_2 = "Tras desulfatación completa, todos los valores de voltaje, CCA -18ºC, CCA 0ºC, densidad electrolito y descarga son correctos.";
+  function alcanza100(v) { return esNum(v) && v >= 99.995; }
+  function fmtPct(v) { return String(Math.round(v * 100) / 100).replace(".", ","); }
+  function observaciones(med, ccaNominal) {
+    var fin = med.f || {}, ini = med.i || {};
+    var c = calcularColumna(fin, med.m || {}, ccaNominal);
+    if (!esNum(fin.pvolt) || !esNum(c.pd2) || !esNum(c.pd50)) return null; // falta el estado final
+    var ok = alcanza100(fin.pvolt) && alcanza100(c.pd2) && alcanza100(c.pd50);
+    if (!ok) {
+      var t = alcanza100(fin.pvolt) ? "BATERIA NO OK. BAJA CAPACIDAD DE DESCARGA"
+        : "BATERIA NO OK. CORTOCIRCUITO EN VASO Nº " + (med.vaso || 1);
+      return { resultado: "NO OK", textos: [t, "", ""] };
+    }
+    var pi = ini.pvolt, t1 = "";
+    if (esNum(pi)) {
+      if (pi <= 0) t1 = "Batería en buen estado tras recibirla al 0% de carga, totalmente sulfatada por la fuerte sobre-descarga y sin afectación interna.";
+      else if (alcanza100(pi)) t1 = "Batería en buen estado tras recibirla al 100% de carga, todos los valores superiores a fábrica y sin afectación interna.";
+      else t1 = "Batería en buen estado tras recibirla al " + fmtPct(pi) + "% de carga, ligeramente sulfatada por la baja carga y sin afectación interna.";
+    }
+    return { resultado: "OK", textos: [t1, TXT_FIJO_1, TXT_FIJO_2] };
+  }
+  function vasoAleatorio() { return 1 + Math.floor(Math.random() * 6); }
 
   // Nº de factura: siempre FA + año (2 cifras) + "-". Si escriben solo el número, se añade.
   function prefijoFactura(fecha) {
@@ -260,23 +310,29 @@
     var celdas = {
       C14: c.cliente, K14: c.factura, C15: c.telefono, K15: c.ingen, C16: c.pedido, K16: c.fecha,
       C19: c.marca, K19: c.voltaje, C20: c.modelo, K20: c.capacidad, C21: c.numero, K21: c.cca,
+      B9: c.direccion ? "Dirección: " + c.direccion : null,
+      B11: c.direccionNueva ? "Nueva dirección: " + c.direccionNueva : null,
+      K9: c.prestamo || null,
+      B43: c.infoAdicional || null,
     };
     var med = c.mediciones;
     if (med) {
       FILAS.forEach(function (f) {
-        // C (inicial) y G (final): las filas calculadas conservan la fórmula de la plantilla
+        // Las filas con fórmula en la plantilla se dejan tal cual (Excel las calcula)
         if (!f.calc) {
           celdas["C" + f.fila] = esNum(med.i[f.k]) ? med.i[f.k] : null;
           celdas["G" + f.fila] = esNum(med.f[f.k]) ? med.f[f.k] : null;
         }
-        celdas["K" + f.fila] = esNum(med.m[f.k]) ? med.m[f.k] : null;
+        if (!f.calcM) celdas["K" + f.fila] = esNum(med.m[f.k]) ? med.m[f.k] : null;
       });
     }
+    var obs = c.observaciones || ["", "", ""];
+    celdas.B37 = obs[0] || null; celdas.B39 = obs[1] || null; celdas.B41 = obs[2] || null;
     Object.keys(celdas).forEach(function (ref) { xml = ponerCelda(xml, ref, celdas[ref]); });
     return xml;
   }
 
-  var api = { CANALES: CANALES, FILAS: FILAS, MINIMOS_DEFECTO: MINIMOS_DEFECTO, nuevasMediciones: nuevasMediciones, calcularColumna: calcularColumna, prefijoFactura: prefijoFactura, normalizarFactura: normalizarFactura, parseNumeroFactura: parseNumeroFactura, specs: specs, marcaModelo: marcaModelo, datosDeFactura: datosDeFactura, localizarFactura: localizarFactura, rellenarHoja: rellenarHoja, fechaTexto: fechaTexto };
+  var api = { CANALES: CANALES, FILAS: FILAS, MINIMOS_DEFECTO: MINIMOS_DEFECTO, nuevasMediciones: nuevasMediciones, calcularColumna: calcularColumna, calcularMinimos: calcularMinimos, observaciones: observaciones, vasoAleatorio: vasoAleatorio, prefijoFactura: prefijoFactura, normalizarFactura: normalizarFactura, parseNumeroFactura: parseNumeroFactura, specs: specs, marcaModelo: marcaModelo, datosDeFactura: datosDeFactura, localizarFactura: localizarFactura, rellenarHoja: rellenarHoja, fechaTexto: fechaTexto };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Garantias = api;
 })(this);

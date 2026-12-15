@@ -34,6 +34,20 @@ Todos los campos se pueden corregir antes de generar.
   (*Pendiente estado final* / *Terminado*). Se abre un informe, se completa y se descarga el Excel.
 - Airtable INFORMES: campos ESTADO, MEDICIONES (JSON) y ACTUALIZADO.
 
+## Fase 3 (esta versión): plantilla nueva de Jaime (15/12)
+
+- La plantilla (`public/plantilla-informe.xlsx`) sale de "Copia de plantilla informe.xlsx" con todas sus fórmulas.
+  Se escribe a mano solo lo que no tiene fórmula:
+  - Inicial y final: voltaje, % voltaje, CCA -18ºC, desc. 2s y 50s (CCA 0ºC, % CCA y % desc. se calculan).
+  - Mínimos: voltaje, desc. 2s y 50s y los % (100 / 85 / 85 / 100 / 100). CCA 0ºC = K22 × 0,85 y CCA -18ºC = K21 × 0,85.
+- Dirección de la factura (B9), dirección nueva a mano (B11), préstamo NP/SP5… (K9), información adicional (B43).
+- Observaciones automáticas (B37, B39, B41), editables:
+  - OK si en el estado final % voltaje = 100 y % desc. 2s y 50s ≥ 100.
+    Frase 1 según % voltaje inicial (0 / 1-99 / 100) + dos frases fijas.
+  - NO OK: % voltaje final 100 → "BAJA CAPACIDAD DE DESCARGA"; menor → "CORTOCIRCUITO EN VASO Nº x" (x al azar 1-6, fijo por informe).
+- Airtable: campos RESULTADO, DIRECCION, DIRECCION NUEVA, PRESTAMO, OBSERVACIONES, INFO ADICIONAL.
+- Script para regenerar la plantilla desde un Excel de Jaime: `scripts/limpiar_plantilla.py origen.xlsx public/plantilla-informe.xlsx`.
+
 ## Cómo funciona
 
 ```

@@ -61,12 +61,26 @@ assert.deepStrictEqual(G.marcaModelo("‎LANDPORT MA-LTZ10S-BS."), { marca: "LAN
   assert.strictEqual(G.normalizarFactura("fa26-44124", hoy), "FA26-44124");
   assert.strictEqual(G.normalizarFactura(" Fa26 44124 ", hoy), "FA26-44124");
   assert.strictEqual(G.normalizarFactura("FA2644124", hoy), "FA26-44124");
-  // Fórmulas del Excel con el informe de Javier Pérez (CCA nominal 760)
-  const m = { volt: 13.12, pvolt: 100, cca0: 682, pcca0: 85, cca18: 721, pcca18: 95, d2: 10.57, d50: 10.89, pd2: 100, pd50: 100 };
-  const fin = G.calcularColumna({ cca18: 800, d2: 10.64, d50: 10.92 }, m, 760);
-  const ini = G.calcularColumna({ cca18: 351, d2: 0, d50: 0 }, m, 760);
+  // Fórmulas de la plantilla nueva, con el ejemplo de Jaime (C750D, CCA 700). Valores = Excel recalculado.
   const r2 = (x) => Math.round(x * 100) / 100;
-  assert.deepStrictEqual([r2(fin.pcca18), r2(fin.pcca0), r2(fin.pd2), r2(fin.pd50)], [105.26, 105.29, 100.66, 100.28]);
-  assert.deepStrictEqual([r2(ini.pcca18), r2(ini.pcca0), r2(ini.pd2), r2(ini.pd50)], [46.18, 46.21, 0, 0]);
+  const med = { i: { volt: 12.45, pvolt: 75, cca18: 633, d2: 0, d50: 0 }, f: { volt: 13.08, pvolt: 100, cca18: 699, d2: 10.45, d50: 10.85 },
+    m: { volt: 12.7, pvolt: 100, pcca0: 85, pcca18: 85, d2: 10.2, d50: 10.6, pd2: 100, pd50: 100 } };
+  const ci = G.calcularColumna(med.i, med.m, 700), cf = G.calcularColumna(med.f, med.m, 700), cm = G.calcularMinimos(700);
+  assert.deepStrictEqual([r2(ci.cca0), r2(ci.pcca0), r2(ci.pcca18), r2(ci.pd2), r2(ci.pd50)], [728.19, 90.46, 90.43, 0, 0]);
+  assert.deepStrictEqual([r2(cf.cca0), r2(cf.pcca0), r2(cf.pcca18), r2(cf.pd2), r2(cf.pd50)], [804.09, 99.89, 99.86, 102.45, 102.36]);
+  assert.deepStrictEqual([r2(cm.cca0), r2(cm.cca18)], [684.25, 595]);
+  // Observaciones
+  let o = G.observaciones(med, 700);
+  assert.strictEqual(o.resultado, "OK");
+  assert.strictEqual(o.textos[0], "Batería en buen estado tras recibirla al 75% de carga, ligeramente sulfatada por la baja carga y sin afectación interna.");
+  assert.ok(o.textos[1].startsWith("Tras revisión") && o.textos[2].startsWith("Tras desulfatación"));
+  o = G.observaciones({ ...med, i: { ...med.i, pvolt: 0 } }, 700); assert.ok(o.textos[0].includes("al 0% de carga, totalmente sulfatada"));
+  o = G.observaciones({ ...med, i: { ...med.i, pvolt: 100 } }, 700); assert.ok(o.textos[0].includes("al 100% de carga, todos los valores superiores"));
+  o = G.observaciones({ ...med, f: { ...med.f, d50: 10.5 } }, 700); assert.deepStrictEqual([o.resultado, o.textos[0], o.textos[1]], ["NO OK", "BATERIA NO OK. BAJA CAPACIDAD DE DESCARGA", ""]);
+  o = G.observaciones({ ...med, vaso: 4, f: { ...med.f, pvolt: 60 } }, 700); assert.strictEqual(o.textos[0], "BATERIA NO OK. CORTOCIRCUITO EN VASO Nº 4");
+  assert.strictEqual(G.observaciones({ ...med, f: {} }, 700), null);
+  // Dirección desde la factura
+  const d2 = G.datosDeFactura({ docNumber: "FA26-1", contactName: "TIENDA AMAZON SELLER", shippingData: "JOSE MARIA FERRER\nCalle Lucía Guardiola 31 CASA\nJedula, CADIZ 11620\nEspaña\nContactar con el comprador:\tJOSE\nTeléfono:\t675073624", notes: "", products: [] });
+  assert.strictEqual(d2.direccion, "Calle Lucía Guardiola 31 CASA, Jedula, CADIZ 11620");
   console.log("OK: fase 2");
 })().catch((e) => { console.error(e); process.exit(1); });

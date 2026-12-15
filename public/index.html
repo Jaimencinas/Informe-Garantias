@@ -85,6 +85,12 @@
   .med td.lbl{font:600 13px Oswald,sans-serif;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);white-space:nowrap;padding-right:10px}
   .med td.lbl span{color:var(--text);opacity:.55;margin-left:4px}
   .med input{padding:8px 10px;text-align:right;font-variant-numeric:tabular-nums}
+  textarea{width:100%;background:var(--field);color:var(--text);border:2px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;outline:none;resize:vertical;min-height:60px}
+  textarea:focus{border-color:var(--brand)}
+  .obs{display:grid;gap:8px}
+  .obs-cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+  .badge.ok{background:#D7F0CC;color:#24561A} .badge.nook{background:#F6D3D1;color:#8E1B16}
+  .ancho{grid-column:1/-1}
   .med .calc{padding:8px 10px;border-radius:10px;background:var(--soft);text-align:right;font-weight:600;font-variant-numeric:tabular-nums;min-height:39px}
   .med tr.pc td.lbl{font-weight:500}
   .nota{font-size:13px;color:var(--muted);margin-top:8px}
@@ -152,6 +158,12 @@
       <div class="baterias oculto" id="baterias"></div>
 
       <div class="grid">
+        <div class="bloque ancho">
+          <div class="campo"><label for="direccion">Dirección</label><input id="direccion" placeholder="Dirección de envío de la factura"></div>
+          <div class="campo"><label for="direccionNueva">Dir. nueva</label><input id="direccionNueva" placeholder="Solo si el cliente cambia la dirección"></div>
+          <div class="campo"><label for="prestamo">Préstamo</label><input id="prestamo" placeholder="NP, SP5…" style="max-width:220px"></div>
+        </div>
+        <div class="sep"></div>
         <div class="bloque">
           <div class="campo"><label for="canal">Cliente</label>
             <div class="cliente"><select id="canal"></select><input id="nombre" placeholder="Nombre del cliente"></div>
@@ -186,7 +198,18 @@
           <tbody></tbody>
         </table>
       </div>
-      <div class="nota">Las casillas grises se calculan solas con las fórmulas del Excel: % CCA -18ºC = CCA -18 ÷ CCA de la cabecera × 100 · % CCA 0ºC = % CCA -18 + 0,03 · % descarga = descarga × 100 ÷ valor mínimo.</div>
+      <div class="nota">Las casillas grises se calculan solas con las fórmulas de la plantilla: % CCA -18ºC = CCA -18 ÷ CCA de la cabecera × 100 · % CCA 0ºC = % CCA -18 + 0,03 · CCA 0ºC = % CCA 0ºC × CCA 0ºC de la cabecera ÷ 100 · % descarga = descarga × 100 ÷ mínimo · mínimos: CCA 0ºC = CCA 0ºC cabecera × 0,85, CCA -18ºC = CCA cabecera × 0,85.</div>
+
+      <div class="obs-cab"><h3>Observaciones</h3><span class="badge nuevo" id="badgeResultado">Falta el estado final</span></div>
+      <div class="obs">
+        <textarea id="obs1" rows="2" data-n="0"></textarea>
+        <textarea id="obs2" rows="2" data-n="1"></textarea>
+        <textarea id="obs3" rows="2" data-n="2"></textarea>
+        <div class="sub" id="obsNota">Se escriben solas al completar el estado final. Puedes cambiarlas a mano.</div>
+        <div><button class="link oculto" id="obsAuto" type="button" style="padding-left:0">↺ Volver al texto automático</button></div>
+      </div>
+      <h3>Información adicional</h3>
+      <textarea id="infoAdicional" rows="3" placeholder="Lo que veáis al recibir la batería: borne roto, golpe, asa partida…"></textarea>
 
       <div class="acciones">
         <button class="btn" id="btnGuardar" type="button">Guardar</button>
@@ -304,7 +327,7 @@
       var tr = document.createElement("tr"); if(f.ud==="%") tr.className="pc";
       var h = '<td class="lbl">' + esc(f.label) + '<span>' + f.ud + '</span></td>';
       COLS.forEach(function(c){
-        var calc = f.calc && c !== "m";
+        var calc = c === "m" ? !!f.calcM : !!f.calc;
         h += calc ? '<td><div class="calc" data-c="'+c+'" data-k="'+f.k+'">—</div></td>'
                   : '<td><input inputmode="decimal" data-c="'+c+'" data-k="'+f.k+'" aria-label="'+esc(f.label+" "+f.ud+" "+c)+'"></td>';
       });
@@ -331,7 +354,40 @@
         var v = r[el.dataset.k]; el.textContent = v==null ? "—" : nf2.format(v);
       });
     });
+    var rm = G.calcularMinimos(ccaNom);
+    Array.prototype.forEach.call($("tablaMed").querySelectorAll('.calc[data-c="m"]'), function(el){
+      var v = rm[el.dataset.k]; el.textContent = v==null ? "—" : nf2.format(v);
+    });
+    actualizarObservaciones();
   }
+
+  // ---------- observaciones ----------
+  function actualizarObservaciones(){
+    var med = actual.mediciones;
+    var o = G.observaciones(med, aNum($("cca").value));
+    if(o && o.resultado === "NO OK" && !med.vaso) med.vaso = G.vasoAleatorio(); // se fija una vez por informe
+    if(o && o.resultado === "NO OK") o = G.observaciones(med, aNum($("cca").value));
+    actual.resultado = o ? o.resultado : "";
+    var b = $("badgeResultado");
+    if(!o){ b.className = "badge nuevo"; b.textContent = "Falta el estado final"; }
+    else if(o.resultado === "OK"){ b.className = "badge ok"; b.textContent = "Batería OK"; }
+    else { b.className = "badge nook"; b.textContent = "Batería NO OK"; }
+    if(!med.obs || !med.obs.manual){
+      var t = o ? o.textos : ["","",""];
+      med.obs = { manual:false, textos:t.slice() };
+      [$("obs1"),$("obs2"),$("obs3")].forEach(function(el,i){ el.value = t[i] || ""; });
+    }
+    $("obsAuto").classList.toggle("oculto", !(med.obs && med.obs.manual));
+  }
+  [$("obs1"),$("obs2"),$("obs3")].forEach(function(el){
+    el.addEventListener("input", function(){
+      var med = actual.mediciones;
+      med.obs = { manual:true, textos:[$("obs1").value, $("obs2").value, $("obs3").value] };
+      actual.sucio = true; $("obsAuto").classList.remove("oculto");
+    });
+  });
+  $("obsAuto").onclick = function(){ actual.mediciones.obs = null; actual.sucio = true; actualizarObservaciones(); };
+  ["direccion","direccionNueva","prestamo","infoAdicional"].forEach(function(id){ $(id).addEventListener("input", function(){ actual.sucio = true; }); });
 
   // ---------- nuevo informe / buscar factura ----------
   function prepararBuscador(){
@@ -368,6 +424,7 @@
     actual = { id:null, numero:null, estado:"", mediciones:G.nuevasMediciones(), sucio:true };
     $("canal").value = d.canal; $("nombre").value = d.nombre; $("telefono").value = d.telefono; $("pedido").value = d.pedido;
     $("factura").value = d.factura; $("ingen").value = "YAGO"; $("fecha").value = d.fecha;
+    $("direccion").value = d.direccion || ""; $("direccionNueva").value = ""; $("prestamo").value = ""; $("infoAdicional").value = "";
     var cont = $("baterias"); cont.innerHTML = "";
     if(d.productos.length > 1){
       cont.classList.remove("oculto");
@@ -426,7 +483,10 @@
       factura: $("factura").value.trim(), telefono: $("telefono").value.trim(), ingen: $("ingen").value.trim(),
       pedido: $("pedido").value.trim(), fecha: $("fecha").value.trim(),
       marca: $("marca").value.trim(), modelo: $("modelo").value.trim(),
-      voltaje: aNum($("voltaje").value), capacidad: aNum($("capacidad").value), cca: aNum($("cca").value)
+      voltaje: aNum($("voltaje").value), capacidad: aNum($("capacidad").value), cca: aNum($("cca").value),
+      direccion: $("direccion").value.trim(), direccionNueva: $("direccionNueva").value.trim(),
+      prestamo: $("prestamo").value.trim(), infoAdicional: $("infoAdicional").value.trim(),
+      observaciones: [$("obs1").value.trim(), $("obs2").value.trim(), $("obs3").value.trim()]
     };
   }
 
@@ -437,7 +497,9 @@
     var bot = [$("btnGuardar"), $("btnTerminar"), $("btnExcel")]; bot.forEach(function(b){ b.disabled = true; });
     setEstado("estadoGen", '<span class="spin"></span>' + (actual.id ? "Guardando…" : "Guardando y asignando nº de informe…"));
     try{
-      var inf = Object.assign({}, c, { mediciones: actual.mediciones, estado: nuevoEstado || actual.estado || "Pendiente estado final" });
+      var inf = Object.assign({}, c, {
+        observaciones: c.observaciones.filter(Boolean).join("\n"), resultado: actual.resultado || "",
+        mediciones: actual.mediciones, estado: nuevoEstado || actual.estado || "Pendiente estado final" });
       var r = await api("/api/informes", { accion:"guardar", id: actual.id, informe: inf });
       cargarEnEditor(r.informe);
       setEstado("estadoGen", "Informe " + r.informe.numero + " guardado" + (r.informe.estado === "Terminado" ? " y terminado." : "."), "ok");
@@ -472,6 +534,9 @@
     $("telefono").value = inf.telefono; $("pedido").value = inf.pedido; $("factura").value = inf.factura;
     $("ingen").value = inf.ingen || "YAGO"; $("fecha").value = inf.fecha; $("marca").value = inf.marca; $("modelo").value = inf.modelo;
     $("voltaje").value = aTxt(inf.voltaje); $("capacidad").value = aTxt(inf.capacidad); $("cca").value = inf.cca != null ? inf.cca : "";
+    $("direccion").value = inf.direccion || ""; $("direccionNueva").value = inf.direccionNueva || "";
+    $("prestamo").value = inf.prestamo || ""; $("infoAdicional").value = inf.infoAdicional || "";
+    if(actual.mediciones.obs && actual.mediciones.obs.manual){ var t = actual.mediciones.obs.textos || []; $("obs1").value = t[0]||""; $("obs2").value = t[1]||""; $("obs3").value = t[2]||""; }
     $("baterias").classList.add("oculto");
     pintarCabeceraInforme(); pintarMediciones(); revisarCabecera();
     $("hoja").classList.remove("oculto");
@@ -530,7 +595,7 @@
     if(actual.sucio && !(await guardar())) return;
     try{
       setEstado("estadoGen", '<span class="spin"></span>Preparando el Excel…');
-      var c = cabecera(); c.numero = actual.numero; c.mediciones = actual.mediciones;
+      var c = cabecera(); c.numero = actual.numero; c.mediciones = actual.mediciones; // c.observaciones = los 3 textos
       var r = await fetch("plantilla-informe.xlsx", { cache:"no-cache" });
       if(!r.ok) throw new Error("No se pudo cargar la plantilla del informe");
       var zip = await JSZip.loadAsync(await r.arrayBuffer());
