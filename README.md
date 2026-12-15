@@ -48,6 +48,13 @@ Todos los campos se pueden corregir antes de generar.
 - Airtable: campos RESULTADO, DIRECCION, DIRECCION NUEVA, PRESTAMO, OBSERVACIONES, INFO ADICIONAL.
 - Script para regenerar la plantilla desde un Excel de Jaime: `scripts/limpiar_plantilla.py origen.xlsx public/plantilla-informe.xlsx`.
 
+## Descargas
+
+- **Excel**: plantilla oficial rellenada (JSZip).
+- **PDF**: `public/pdf.js` dibuja el informe con jsPDF (`public/vendor/jspdf.umd.min.js`) imitando la plantilla
+  (logo `public/logo-volta.jpg`, recuadros, columnas roja/verde, observaciones y texto legal). Texto real, no imagen.
+- Desde el informe abierto (botones Excel / PDF; guarda antes si hay cambios) y desde cada fila de la lista.
+
 ## Cómo funciona
 
 ```

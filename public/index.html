@@ -103,6 +103,9 @@
   .lista tr.fila{cursor:pointer} .lista tr.fila:hover td{background:var(--soft)}
   .lista .n{font:700 16px Oswald,sans-serif;color:var(--brand);white-space:nowrap}
   .lista small{color:var(--muted);display:block}
+  .lista td.desc{white-space:nowrap}
+  .mini{border:2px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:4px 10px;margin-right:4px;cursor:pointer;font:600 12px Oswald,sans-serif;letter-spacing:.5px;text-transform:uppercase}
+  .mini:hover:not(:disabled){border-color:var(--brand)}
   .vacia{padding:30px 10px;text-align:center;color:var(--muted)}
   .oculto{display:none!important}
   dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);padding:22px;max-width:380px;width:calc(100% - 32px)}
@@ -214,7 +217,8 @@
       <div class="acciones">
         <button class="btn" id="btnGuardar" type="button">Guardar</button>
         <button class="btn sec" id="btnTerminar" type="button">Terminar informe ✓</button>
-        <button class="btn sec" id="btnExcel" type="button" disabled>Descargar Excel ↓</button>
+        <button class="btn sec" id="btnExcel" type="button" disabled>Excel ↓</button>
+        <button class="btn sec" id="btnPdf" type="button" disabled>PDF ↓</button>
         <button class="btn peligro oculto" id="btnEliminar" type="button">Eliminar informe</button>
       </div>
       <div class="estado" id="estadoGen"></div>
@@ -234,7 +238,7 @@
       </select>
     </form>
     <table class="lista">
-      <thead><tr><th>Nº</th><th>Cliente</th><th class="opc">Batería</th><th class="opc">Factura</th><th>Estado</th></tr></thead>
+      <thead><tr><th>Nº</th><th>Cliente</th><th class="opc">Batería</th><th class="opc">Factura</th><th>Estado</th><th>Descargar</th></tr></thead>
       <tbody id="cuerpoLista"></tbody>
     </table>
     <div class="estado" id="estadoLista"></div>
@@ -252,7 +256,9 @@
 </dialog>
 
 <script src="vendor/jszip.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
 <script src="logica.js"></script>
+<script src="pdf.js"></script>
 <script>
 (function(){
   "use strict";
@@ -468,7 +474,7 @@
     else if(actual.estado === "Eliminado"){ b.className = "badge elim"; b.textContent = "Eliminado"; }
     else { b.className = "badge pend"; b.textContent = "Pendiente estado final"; }
     $("btnTerminar").textContent = actual.estado === "Terminado" ? "Volver a pendiente" : "Terminar informe ✓";
-    $("btnExcel").disabled = !actual.id;
+    $("btnExcel").disabled = !actual.id; $("btnPdf").disabled = !actual.id;
     var elim = actual.estado === "Eliminado";
     $("btnEliminar").classList.toggle("oculto", !actual.id);
     $("btnEliminar").textContent = elim ? "Recuperar informe" : "Eliminar informe";
@@ -494,7 +500,7 @@
   async function guardar(nuevoEstado){
     var c = cabecera();
     if(!c.factura || !c.marca){ setEstado("estadoGen","Falta el nº de factura o la marca.","error"); return false; }
-    var bot = [$("btnGuardar"), $("btnTerminar"), $("btnExcel")]; bot.forEach(function(b){ b.disabled = true; });
+    var bot = [$("btnGuardar"), $("btnTerminar"), $("btnExcel"), $("btnPdf")]; bot.forEach(function(b){ b.disabled = true; });
     setEstado("estadoGen", '<span class="spin"></span>' + (actual.id ? "Guardando…" : "Guardando y asignando nº de informe…"));
     try{
       var inf = Object.assign({}, c, {
@@ -505,7 +511,7 @@
       setEstado("estadoGen", "Informe " + r.informe.numero + " guardado" + (r.informe.estado === "Terminado" ? " y terminado." : "."), "ok");
       return true;
     }catch(e){ setEstado("estadoGen", esc(e.message), "error"); return false; }
-    finally{ bot.forEach(function(b){ b.disabled = false; }); $("btnExcel").disabled = !actual.id; }
+    finally{ bot.forEach(function(b){ b.disabled = false; }); $("btnExcel").disabled = $("btnPdf").disabled = !actual.id; }
   }
   $("btnGuardar").onclick = function(){ guardar(); };
   $("btnEliminar").onclick = async function(){
@@ -575,11 +581,20 @@
           '<td>' + esc(inf.cliente) + '<small>' + esc(inf.telefono) + '</small></td>' +
           '<td class="opc">' + esc((inf.marca + " " + inf.modelo).trim()) + '</td>' +
           '<td class="opc">' + esc(inf.factura) + '<small>' + esc(inf.fecha) + '</small></td>' +
-          '<td>' + est + '</td>';
+          '<td>' + est + '</td>' +
+          '<td class="desc"><button type="button" class="mini" data-t="xlsx">Excel</button><button type="button" class="mini" data-t="pdf">PDF</button></td>';
         tr.onclick = function(){ abrirInforme(inf.id); };
+        Array.prototype.forEach.call(tr.querySelectorAll(".mini"), function(bt){
+          bt.onclick = async function(ev){
+            ev.stopPropagation(); bt.disabled = true; var t0 = bt.textContent; bt.textContent = "…";
+            try{ await descargar(datosDeGuardado(inf), bt.dataset.t); }
+            catch(e){ setEstado("estadoLista", esc(e.message), "error"); }
+            finally{ bt.disabled = false; bt.textContent = t0; }
+          };
+        });
         tb.appendChild(tr);
       });
-      if(!tb.children.length) tb.innerHTML = '<tr><td colspan="5" class="vacia">No hay informes con ese filtro.</td></tr>';
+      if(!tb.children.length) tb.innerHTML = '<tr><td colspan="6" class="vacia">No hay informes con ese filtro.</td></tr>';
       setEstado("estadoLista", "");
       $("masWrap").classList.toggle("oculto", !lista.offset);
     }catch(e){ if(yo === lista.seq) setEstado("estadoLista", esc(e.message), "error"); }
@@ -590,24 +605,61 @@
   $("buscarLista").addEventListener("input", function(){ clearTimeout(lista.t); lista.t = setTimeout(function(){ cargarLista(true); }, 450); });
   $("formFiltro").onsubmit = function(e){ e.preventDefault(); cargarLista(true); };
 
-  // ---------- Excel ----------
-  $("btnExcel").onclick = async function(){
+  // ---------- Descargas (Excel y PDF) ----------
+  function bajar(blob, nombre){
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre;
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+  function nombreArchivo(c, ext){ return "Informe garantia " + c.numero + " " + String(c.factura||"").replace(/[^A-Za-z0-9-]/g,"") + "." + ext; }
+  // Datos de un informe guardado (lista) en el mismo formato que cabecera()
+  function datosDeGuardado(inf){
+    var med = inf.mediciones || G.nuevasMediciones();
+    ["i","f","m"].forEach(function(k){ if(!med[k]) med[k] = {}; });
+    var obs;
+    if(med.obs && med.obs.textos) obs = med.obs.textos;
+    else if(inf.observaciones) obs = String(inf.observaciones).split("\n");
+    else { var o = G.observaciones(med, inf.cca); obs = o ? o.textos : ["","",""]; }
+    return { cliente:inf.cliente, factura:inf.factura, telefono:inf.telefono, ingen:inf.ingen || "YAGO", pedido:inf.pedido, fecha:inf.fecha,
+      marca:inf.marca, modelo:inf.modelo, voltaje:inf.voltaje, capacidad:inf.capacidad, cca:inf.cca, numero:inf.numero,
+      direccion:inf.direccion, direccionNueva:inf.direccionNueva, prestamo:inf.prestamo, infoAdicional:inf.infoAdicional,
+      observaciones:obs, mediciones:med };
+  }
+  async function excelBlob(c){
+    var r = await fetch("plantilla-informe.xlsx", { cache:"no-cache" });
+    if(!r.ok) throw new Error("No se pudo cargar la plantilla del informe");
+    var zip = await JSZip.loadAsync(await r.arrayBuffer());
+    var ruta = "xl/worksheets/sheet1.xml";
+    zip.file(ruta, G.rellenarHoja(await zip.file(ruta).async("string"), c));
+    return zip.generateAsync({ type:"blob", mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", compression:"DEFLATE" });
+  }
+  var logoCache = null;
+  async function logo(){
+    if(logoCache) return logoCache;
+    try{
+      var b = await (await fetch("logo-volta.jpg")).blob();
+      logoCache = await new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ res(fr.result); }; fr.readAsDataURL(b); });
+    }catch(e){ logoCache = null; }
+    return logoCache;
+  }
+  async function pdfBlob(c){
+    var doc = window.GarantiasPDF.crear(window.jspdf.jsPDF, G, c, await logo());
+    return doc.output("blob");
+  }
+  async function descargar(c, tipo){
+    if(tipo === "pdf") bajar(await pdfBlob(c), nombreArchivo(c, "pdf"));
+    else bajar(await excelBlob(c), nombreArchivo(c, "xlsx"));
+  }
+  async function descargarActual(tipo){
     if(actual.sucio && !(await guardar())) return;
     try{
-      setEstado("estadoGen", '<span class="spin"></span>Preparando el Excel…');
-      var c = cabecera(); c.numero = actual.numero; c.mediciones = actual.mediciones; // c.observaciones = los 3 textos
-      var r = await fetch("plantilla-informe.xlsx", { cache:"no-cache" });
-      if(!r.ok) throw new Error("No se pudo cargar la plantilla del informe");
-      var zip = await JSZip.loadAsync(await r.arrayBuffer());
-      var ruta = "xl/worksheets/sheet1.xml";
-      zip.file(ruta, G.rellenarHoja(await zip.file(ruta).async("string"), c));
-      var blob = await zip.generateAsync({ type:"blob", mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", compression:"DEFLATE" });
-      var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-      a.download = "Informe garantia " + c.numero + " " + c.factura.replace(/[^A-Za-z0-9-]/g,"") + ".xlsx";
-      document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-      setEstado("estadoGen", "Excel del informe " + c.numero + " descargado.", "ok");
+      setEstado("estadoGen", '<span class="spin"></span>Preparando el ' + (tipo === "pdf" ? "PDF" : "Excel") + "…");
+      var c = cabecera(); c.numero = actual.numero; c.mediciones = actual.mediciones;
+      await descargar(c, tipo);
+      setEstado("estadoGen", (tipo === "pdf" ? "PDF" : "Excel") + " del informe " + c.numero + " descargado.", "ok");
     }catch(e){ setEstado("estadoGen", esc(e.message), "error"); }
-  };
+  }
+  $("btnExcel").onclick = function(){ descargarActual("xlsx"); };
+  $("btnPdf").onclick = function(){ descargarActual("pdf"); };
 
   // ---------- inicio ----------
   nuevoInforme();
