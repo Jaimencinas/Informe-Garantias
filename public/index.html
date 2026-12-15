@@ -610,7 +610,17 @@
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre;
     document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
-  function nombreArchivo(c, ext){ return "Informe garantia " + c.numero + " " + String(c.factura||"").replace(/[^A-Za-z0-9-]/g,"") + "." + ext; }
+  // Nombre: "26A1120 MIGUEL GARCIA MARTINEZ FA25-18306 OK" (resultado solo si ya hay estado final)
+  function nombreCliente(cliente){
+    var k = String(cliente||"").indexOf(" - ");
+    if(k > 0 && G.CANALES.indexOf(cliente.slice(0,k)) >= 0) return cliente.slice(k+3);
+    return G.CANALES.indexOf(cliente) >= 0 ? "" : String(cliente||"");
+  }
+  function nombreArchivo(c, ext){
+    var partes = [c.numero, String(c.nombreCliente || nombreCliente(c.cliente)).toUpperCase(), c.factura, c.resultado || ""];
+    var n = partes.join(" ").replace(/[^\p{L}\p{N} ._-]/gu, " ").replace(/\s+/g, " ").trim();
+    return (n || "Informe") + "." + ext;
+  }
   // Datos de un informe guardado (lista) en el mismo formato que cabecera()
   function datosDeGuardado(inf){
     var med = inf.mediciones || G.nuevasMediciones();
@@ -619,7 +629,8 @@
     if(med.obs && med.obs.textos) obs = med.obs.textos;
     else if(inf.observaciones) obs = String(inf.observaciones).split("\n");
     else { var o = G.observaciones(med, inf.cca); obs = o ? o.textos : ["","",""]; }
-    return { cliente:inf.cliente, factura:inf.factura, telefono:inf.telefono, ingen:inf.ingen || "YAGO", pedido:inf.pedido, fecha:inf.fecha,
+    var res = inf.resultado; if(!res){ var o2 = G.observaciones(med, inf.cca); res = o2 ? o2.resultado : ""; }
+    return { resultado:res, cliente:inf.cliente, factura:inf.factura, telefono:inf.telefono, ingen:inf.ingen || "YAGO", pedido:inf.pedido, fecha:inf.fecha,
       marca:inf.marca, modelo:inf.modelo, voltaje:inf.voltaje, capacidad:inf.capacidad, cca:inf.cca, numero:inf.numero,
       direccion:inf.direccion, direccionNueva:inf.direccionNueva, prestamo:inf.prestamo, infoAdicional:inf.infoAdicional,
       observaciones:obs, mediciones:med };
@@ -654,6 +665,7 @@
     try{
       setEstado("estadoGen", '<span class="spin"></span>Preparando el ' + (tipo === "pdf" ? "PDF" : "Excel") + "…");
       var c = cabecera(); c.numero = actual.numero; c.mediciones = actual.mediciones;
+      c.nombreCliente = $("nombre").value.trim(); c.resultado = actual.resultado || "";
       await descargar(c, tipo);
       setEstado("estadoGen", (tipo === "pdf" ? "PDF" : "Excel") + " del informe " + c.numero + " descargado.", "ok");
     }catch(e){ setEstado("estadoGen", esc(e.message), "error"); }
