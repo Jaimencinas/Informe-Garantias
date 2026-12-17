@@ -177,7 +177,7 @@
         <div class="bloque">
           <div class="campo"><label for="factura">Nº factura</label><input id="factura"></div>
           <div class="campo"><label for="ingen">Ingen</label><input id="ingen" value="YAGO"></div>
-          <div class="campo"><label for="fecha">Fecha</label><input id="fecha" placeholder="dd.mm.aaaa"></div>
+          <div class="campo"><label for="fecha">Fecha</label><input id="fecha" placeholder="dd.mm.aaaa" title="Fecha de creación del informe"></div>
         </div>
         <div class="sep"></div>
         <div class="bloque">
@@ -342,6 +342,7 @@
     tb.addEventListener("input", function(ev){
       var el = ev.target; if(!el.dataset.k) return;
       actual.mediciones[el.dataset.c][el.dataset.k] = aNum(el.value);
+      if(el.dataset.c === "m" && (el.dataset.k === "d2" || el.dataset.k === "d50")) actual.minAuto = false;
       actual.sucio = true; recalcular();
     });
   })();
@@ -427,7 +428,7 @@
   };
 
   function mostrarFactura(d){
-    actual = { id:null, numero:null, estado:"", mediciones:G.nuevasMediciones(), sucio:true };
+    actual = { id:null, numero:null, estado:"", mediciones:G.nuevasMediciones(), sucio:true, minAuto:true, fechaFactura:d.fechaFactura || "" };
     $("canal").value = d.canal; $("nombre").value = d.nombre; $("telefono").value = d.telefono; $("pedido").value = d.pedido;
     $("factura").value = d.factura; $("ingen").value = "YAGO"; $("fecha").value = d.fecha;
     $("direccion").value = d.direccion || ""; $("direccionNueva").value = ""; $("prestamo").value = ""; $("infoAdicional").value = "";
@@ -451,8 +452,19 @@
   function elegir(p){
     $("marca").value = p.marca || ""; $("modelo").value = p.modelo || "";
     $("voltaje").value = aTxt(p.voltaje); $("capacidad").value = aTxt(p.capacidad); $("cca").value = p.cca != null ? p.cca : "";
-    revisarCabecera(); recalcular();
+    aplicarMinimosDescarga(); revisarCabecera(); recalcular();
   }
+
+  // Descargas mínimas según la capacidad (tabla de Jaime). Solo en informes nuevos y mientras no se cambien a mano.
+  function aplicarMinimosDescarga(){
+    if(!actual.minAuto) return;
+    var dm = G.descargasMinimas(aNum($("capacidad").value));
+    actual.mediciones.m.d2 = dm ? dm.d2 : null; actual.mediciones.m.d50 = dm ? dm.d50 : null;
+    Array.prototype.forEach.call($("tablaMed").querySelectorAll('input[data-c="m"]'), function(el){
+      if(el.dataset.k === "d2" || el.dataset.k === "d50") el.value = aTxt(actual.mediciones.m[el.dataset.k]);
+    });
+  }
+  $("capacidad").addEventListener("input", function(){ aplicarMinimosDescarga(); recalcular(); });
 
   function revisarCabecera(){
     var vacios = [];
@@ -491,7 +503,7 @@
       marca: $("marca").value.trim(), modelo: $("modelo").value.trim(),
       voltaje: aNum($("voltaje").value), capacidad: aNum($("capacidad").value), cca: aNum($("cca").value),
       direccion: $("direccion").value.trim(), direccionNueva: $("direccionNueva").value.trim(),
-      prestamo: $("prestamo").value.trim(), infoAdicional: $("infoAdicional").value.trim(),
+      prestamo: $("prestamo").value.trim(), infoAdicional: $("infoAdicional").value.trim(), fechaFactura: actual.fechaFactura || "",
       observaciones: [$("obs1").value.trim(), $("obs2").value.trim(), $("obs3").value.trim()]
     };
   }
@@ -531,7 +543,7 @@
 
   // ---------- abrir informe guardado ----------
   function cargarEnEditor(inf){
-    actual = { id: inf.id, numero: inf.numero, estado: inf.estado || "Pendiente estado final", mediciones: inf.mediciones || G.nuevasMediciones(), sucio:false };
+    actual = { id: inf.id, numero: inf.numero, estado: inf.estado || "Pendiente estado final", mediciones: inf.mediciones || G.nuevasMediciones(), sucio:false, minAuto:false, fechaFactura: inf.fechaFactura || "" };
     ["i","f","m"].forEach(function(c){ if(!actual.mediciones[c]) actual.mediciones[c] = {}; });
     var cli = inf.cliente || "", canal = "", nombre = cli, k = cli.indexOf(" - ");
     if(k > 0 && G.CANALES.indexOf(cli.slice(0,k)) >= 0){ canal = cli.slice(0,k); nombre = cli.slice(k+3); }

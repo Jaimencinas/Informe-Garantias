@@ -13,6 +13,7 @@
     [/TEMU/i, "Temu"],
     [/ALIEXPRESS/i, "AliExpress"],
     [/GRUPO\s*ANDR/i, "Grupo Andrés"],
+    [/TIENDA\s*WEB|WEB\s*VOLTA/i, "Web Volta"],
   ];
   var CANALES = ["Amazon", "Web Volta", "Leroy Merlin", "ManoMano", "Worten", "Temu", "AliExpress", "Grupo Andrés", "Tienda", "Otro"];
 
@@ -68,17 +69,55 @@
     return null;
   }
 
+  // Teléfonos españoles (6/7/8/9 + 8 cifras, con o sin +34, puntos o espacios) y DNI/NIE
+  var TEL_SRC = "(?:\\+\\s?34[\\s.]?)?[6789]\\d{2}[\\s.]?\\d{3}[\\s.]?\\d{3}(?!\\d)\\.?";
+  var RE_TEL = new RegExp(TEL_SRC);
+  var RE_TEL_G = new RegExp(TEL_SRC, "g");
+  var RE_DNI_G = /\b(?:\d{8}|[XYZ]\d{7})[A-Z]\b\.?/gi;
+  function quitarTelefonoYDni(t) {
+    return String(t || "").replace(RE_TEL_G, " ").replace(RE_DNI_G, " ")
+      .split(/\s+-\s+|\s+-$|^-\s+/).map(function (x) { return x.replace(/^[\s,.;-]+|[\s,.;-]+$/g, "").trim(); })
+      .filter(Boolean).join(" - ").replace(/\s+/g, " ").trim();
+  }
+
+  // Descargas mínimas (2s / 50s) según la capacidad, tabla de Jaime (17/12/2026).
+  // El límite de cada tramo pertenece al tramo de abajo (75 Ah → 65-75). Fuera de tabla: a mano.
+  var TABLA_DESCARGAS = [
+    [40, 55, 9.7, 10.1], [55, 65, 9.9, 10.3], [65, 75, 10.2, 10.6], [75, 90, 10.4, 10.8],
+    [90, 110, 10.5, 10.9], [115, 135, 10.8, 11.2], [180, 240, 10.9, 11.4],
+  ];
+  function descargasMinimas(ah) {
+    if (typeof ah !== "number" || !isFinite(ah)) return null;
+    for (var i = 0; i < TABLA_DESCARGAS.length; i++) {
+      var t = TABLA_DESCARGAS[i];
+      var desde = i > 0 && TABLA_DESCARGAS[i - 1][1] === t[0] ? ah > t[0] : ah >= t[0];
+      if (desde && ah <= t[1]) return { d2: t[2], d50: t[3] };
+    }
+    return null;
+  }
+  function hoyTexto(d) {
+    var f = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", day: "2-digit", month: "2-digit", year: "numeric" }).format(d || new Date());
+    return f.replace(/\//g, ".");
+  }
+
   function datosDeFactura(f) {
     var envio = limpiar(f.shippingData);
     var notas = limpiar(f.notes);
     var lineasEnvio = envio.split(/\n/).map(function (s) { return s.trim(); }).filter(Boolean);
     var marketplace = canalDe(f.contactName);
     var canal = marketplace || "Web Volta";
-    var nombre = marketplace ? lineasEnvio[0] || "" : limpiar(f.contactName) || lineasEnvio[0] || "";
+    var nombreBruto = marketplace ? lineasEnvio[0] || "" : limpiar(f.contactName) || lineasEnvio[0] || "";
 
+    // Teléfono: primero "Teléfono: …"; si no, el primer teléfono que aparezca en el envío o en las notas
     var tel = "";
-    var mt = (envio + "\n" + notas).match(/Tel[eé]fono:?\s*([+\d][\d\s]{6,}\d)/i);
-    if (mt) tel = mt[1].replace(/\s+/g, "");
+    var mt = (envio + "\n" + notas).match(/Tel[eé]fono:?\s*([+\d][\d\s.]{6,}\d)/i);
+    if (mt) tel = mt[1];
+    else {
+      var mt2 = (envio + "\n" + notas).match(RE_TEL);
+      if (mt2) tel = mt2[0];
+    }
+    tel = tel.replace(/[\s.]/g, "");
+    var nombre = quitarTelefonoYDni(nombreBruto);
 
     var pedido = "";
     var mp = notas.match(/N[ºo°]\.?\s*(?:de\s*)?Pedido:?\s*([A-Za-z0-9][A-Za-z0-9-]*[A-Za-z0-9])/i);
@@ -88,16 +127,17 @@
       if (mpv) pedido = mpv[1];
     }
 
-    // Dirección de envío: líneas tras el nombre, sin país ni datos de contacto
+    // Dirección de envío: líneas tras el nombre, sin país, teléfonos ni datos de contacto
     var dirLineas = [];
     for (var di = 0; di < lineasEnvio.length; di++) {
       var ln = lineasEnvio[di];
       if (/^(Contactar|Tel[eé]fono|Email|E-mail)/i.test(ln)) break;
-      if (di === 0 && (marketplace || ln.toLowerCase() === nombre.toLowerCase())) continue;
-      if (/^(Espa[ñn]a|Spain)$/i.test(ln)) continue;
-      dirLineas.push(ln.replace(/\s+/g, " "));
+      if (di === 0 && (marketplace || ln.toLowerCase() === nombreBruto.toLowerCase())) continue;
+      ln = ln.replace(RE_TEL_G, " ").replace(/\s+/g, " ").replace(/^[\s,.;-]+|[\s,;-]+$/g, "").trim();
+      if (!ln || /^(Espa[ñn]a|Spain)\.?$/i.test(ln)) continue;
+      dirLineas.push(ln);
     }
-    var direccion = dirLineas.join(", ");
+    var direccion = dirLineas.join(", ").replace(/,\s*,/g, ",");
 
     var productos = (f.products || []).map(function (p) {
       var mm = marcaModelo(p.name || p.sku || "");
@@ -122,7 +162,8 @@
       nombre: nombre,
       telefono: tel,
       pedido: pedido,
-      fecha: fechaTexto(f.date),
+      fecha: hoyTexto(),
+      fechaFactura: fechaTexto(f.date),
       direccion: direccion,
       productos: baterias.length ? baterias : productos,
     };
@@ -301,7 +342,7 @@
   function normalizarFactura(txt, fecha) {
     var s = String(txt || "").trim().toUpperCase().replace(/\s+/g, "");
     if (/^\d+$/.test(s)) return prefijoFactura(fecha) + s;
-    var m = s.match(/^FA(\d{2})-?(\d+)$/);
+    var m = s.match(/FA(\d{2})-?(\d+)$/); // "FA26-FA25-1276" (pegado sobre el prefijo) → FA25-1276
     if (m) return "FA" + m[1] + "-" + m[2];
     return s;
   }
@@ -332,7 +373,7 @@
     return xml;
   }
 
-  var api = { CANALES: CANALES, FILAS: FILAS, MINIMOS_DEFECTO: MINIMOS_DEFECTO, nuevasMediciones: nuevasMediciones, calcularColumna: calcularColumna, calcularMinimos: calcularMinimos, observaciones: observaciones, vasoAleatorio: vasoAleatorio, prefijoFactura: prefijoFactura, normalizarFactura: normalizarFactura, parseNumeroFactura: parseNumeroFactura, specs: specs, marcaModelo: marcaModelo, datosDeFactura: datosDeFactura, localizarFactura: localizarFactura, rellenarHoja: rellenarHoja, fechaTexto: fechaTexto };
+  var api = { descargasMinimas: descargasMinimas, hoyTexto: hoyTexto, quitarTelefonoYDni: quitarTelefonoYDni, CANALES: CANALES, FILAS: FILAS, MINIMOS_DEFECTO: MINIMOS_DEFECTO, nuevasMediciones: nuevasMediciones, calcularColumna: calcularColumna, calcularMinimos: calcularMinimos, observaciones: observaciones, vasoAleatorio: vasoAleatorio, prefijoFactura: prefijoFactura, normalizarFactura: normalizarFactura, parseNumeroFactura: parseNumeroFactura, specs: specs, marcaModelo: marcaModelo, datosDeFactura: datosDeFactura, localizarFactura: localizarFactura, rellenarHoja: rellenarHoja, fechaTexto: fechaTexto };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Garantias = api;
 })(this);

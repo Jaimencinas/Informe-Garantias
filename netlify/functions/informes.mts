@@ -40,8 +40,9 @@ const F = {
   prestamo: "fldNdOq4p4i4YXVBn",
   observaciones: "fldvggxBsLo6XIXGA",
   infoAdicional: "fldiQ6KRKolVt3VhC",
+  fechaFactura: "fldwJ3TVqO9kW6HeT",
 } as const
-const TEXTO = ["factura", "cliente", "telefono", "pedido", "fecha", "marca", "modelo", "ingen", "direccion", "direccionNueva", "prestamo"] as const
+const TEXTO = ["factura", "cliente", "telefono", "pedido", "fecha", "marca", "modelo", "ingen", "direccion", "direccionNueva", "prestamo", "fechaFactura"] as const
 const TEXTO_LARGO = ["observaciones", "infoAdicional"] as const
 const RESULTADOS = ["OK", "NO OK"]
 const NUMERO = ["voltaje", "capacidad", "cca"] as const
@@ -69,12 +70,13 @@ const airtable = (metodo: "GET" | "PATCH", sufijo: string, cuerpo?: unknown) =>
 // Nombres de columna por si Airtable devuelve los campos por nombre en lugar de por id
 const NOMBRES: Record<string, string> = {
   [F.numero]: "Nº INFORME", [F.anio]: "AÑO", [F.correlativo]: "CORRELATIVO", [F.factura]: "Nº FACTURA",
-  [F.cliente]: "CLIENTE", [F.telefono]: "TELEFONO", [F.pedido]: "PEDIDO", [F.fecha]: "FECHA COMPRA",
+  [F.cliente]: "CLIENTE", [F.telefono]: "TELEFONO", [F.pedido]: "PEDIDO", [F.fecha]: "FECHA",
   [F.marca]: "MARCA", [F.modelo]: "MODELO", [F.voltaje]: "VOLTAJE", [F.capacidad]: "CAPACIDAD",
   [F.cca]: "CCA -18", [F.ingen]: "INGEN", [F.creado]: "CREADO", [F.estado]: "ESTADO",
   [F.mediciones]: "MEDICIONES", [F.actualizado]: "ACTUALIZADO",
   [F.resultado]: "RESULTADO", [F.direccion]: "DIRECCION", [F.direccionNueva]: "DIRECCION NUEVA",
   [F.prestamo]: "PRESTAMO", [F.observaciones]: "OBSERVACIONES", [F.infoAdicional]: "INFO ADICIONAL",
+  [F.fechaFactura]: "FECHA FACTURA",
 }
 
 function aWeb(rec: any) {
@@ -110,6 +112,7 @@ function aWeb(rec: any) {
     prestamo: f[F.prestamo] || "",
     observaciones: f[F.observaciones] || "",
     infoAdicional: f[F.infoAdicional] || "",
+    fechaFactura: f[F.fechaFactura] || "",
     mediciones,
   }
 }

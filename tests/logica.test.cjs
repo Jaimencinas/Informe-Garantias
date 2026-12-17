@@ -16,7 +16,7 @@ assert.strictEqual(d.canal, "Amazon");
 assert.strictEqual(d.nombre, "CLIENTE DE PRUEBA");
 assert.strictEqual(d.telefono, "600000000");
 assert.strictEqual(d.pedido, "403-0000000-0000000");
-assert.strictEqual(d.fecha, "11.12.2026");
+assert.strictEqual(d.fechaFactura, "11.12.2026"); assert.strictEqual(d.fecha, G.hoyTexto());
 assert.strictEqual(d.productos.length, 1);
 assert.deepStrictEqual([d.productos[0].marca, d.productos[0].modelo, d.productos[0].voltaje, d.productos[0].capacidad, d.productos[0].cca], ["TUDOR", "TL700", 12, 70, 720]);
 
@@ -61,6 +61,8 @@ assert.deepStrictEqual(G.marcaModelo("‎LANDPORT MA-LTZ10S-BS."), { marca: "LAN
   assert.strictEqual(G.normalizarFactura("fa26-44124", hoy), "FA26-44124");
   assert.strictEqual(G.normalizarFactura(" Fa26 44124 ", hoy), "FA26-44124");
   assert.strictEqual(G.normalizarFactura("FA2644124", hoy), "FA26-44124");
+  assert.strictEqual(G.normalizarFactura("FA26-FA25-1276", hoy), "FA25-1276");
+  assert.strictEqual(G.normalizarFactura("FA26-fa25-01276", hoy), "FA25-01276");
   // Fórmulas de la plantilla nueva, con el ejemplo de Jaime (C750D, CCA 700). Valores = Excel recalculado.
   const r2 = (x) => Math.round(x * 100) / 100;
   const med = { i: { volt: 12.45, pvolt: 75, cca18: 633, d2: 0, d50: 0 }, f: { volt: 13.08, pvolt: 100, cca18: 699, d2: 10.45, d50: 10.85 },
@@ -82,5 +84,14 @@ assert.deepStrictEqual(G.marcaModelo("‎LANDPORT MA-LTZ10S-BS."), { marca: "LAN
   // Dirección desde la factura
   const d2 = G.datosDeFactura({ docNumber: "FA26-1", contactName: "TIENDA AMAZON SELLER", shippingData: "JOSE MARIA FERRER\nCalle Lucía Guardiola 31 CASA\nJedula, CADIZ 11620\nEspaña\nContactar con el comprador:\tJOSE\nTeléfono:\t675073624", notes: "", products: [] });
   assert.strictEqual(d2.direccion, "Calle Lucía Guardiola 31 CASA, Jedula, CADIZ 11620");
+  // 17/12: teléfono fuera de nombre/dirección, web con nombre real, tabla de descargas
+  const mk = (c, sd) => G.datosDeFactura({ docNumber: "FA25-1", contactName: c, date: 1736899200, notes: "", shippingData: sd, products: [] });
+  let w = mk("TIENDA WEB VOLTA", "JOSÉ PRUEBA ORTIZ - 630.416.664.\nCALLE ÚNICA Nº 15\n01195 SUBIJANA (ÁLAVA).");
+  assert.deepStrictEqual([w.canal, w.nombre, w.telefono, w.direccion], ["Web Volta", "JOSÉ PRUEBA ORTIZ", "630416664", "CALLE ÚNICA Nº 15, 01195 SUBIJANA (ÁLAVA)."]);
+  w = mk("TIENDA AMAZON SELLER", "DORINA P\n+34628320240\nCALLE DERECHA 14\nALBURQUERQUE,\nBADAJOZ, 06510\nESPAÑA, ,");
+  assert.deepStrictEqual([w.telefono, w.direccion], ["+34628320240", "CALLE DERECHA 14, ALBURQUERQUE, BADAJOZ, 06510"]);
+  assert.strictEqual(G.quitarTelefonoYDni("ADRIÁN MARTÍN ÁLVAREZ - 75953523W - 669.348.094."), "ADRIÁN MARTÍN ÁLVAREZ");
+  const tabla = [[39, null], [40, [9.7, 10.1]], [55, [9.7, 10.1]], [60, [9.9, 10.3]], [75, [10.2, 10.6]], [90, [10.4, 10.8]], [110, [10.5, 10.9]], [112, null], [120, [10.8, 11.2]], [150, null], [200, [10.9, 11.4]], [250, null]];
+  for (const [ah, esp] of tabla) { const r = G.descargasMinimas(ah); assert.deepStrictEqual(r ? [r.d2, r.d50] : null, esp, "Ah " + ah); }
   console.log("OK: fase 2");
 })().catch((e) => { console.error(e); process.exit(1); });

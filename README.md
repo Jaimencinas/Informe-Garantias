@@ -48,6 +48,16 @@ Todos los campos se pueden corregir antes de generar.
 - Airtable: campos RESULTADO, DIRECCION, DIRECCION NUEVA, PRESTAMO, OBSERVACIONES, INFO ADICIONAL.
 - Script para regenerar la plantilla desde un Excel de Jaime: `scripts/limpiar_plantilla.py origen.xlsx public/plantilla-informe.xlsx`.
 
+## Cambios 17/12/2026
+
+- Teléfono: se quita del nombre del cliente y de la dirección (formatos antiguos "NOMBRE - 661.661.000.", "+34…" en la dirección) y va a TLF. También se quita el DNI/NIE del nombre.
+- Facturas web (contacto "TIENDA WEB VOLTA"): canal Web Volta y nombre real sacado de la dirección de envío.
+- FECHA del informe = día en que se crea. La fecha de la factura se guarda en Airtable (FECHA FACTURA).
+- Descargas mínimas 2s / 50s según capacidad (tabla de Jaime; el límite va al tramo de abajo; fuera de tabla a mano):
+  40-55 → 9,70/10,10 · 55-65 → 9,90/10,30 · 65-75 → 10,20/10,60 · 75-90 → 10,40/10,80 · 90-110 → 10,50/10,90 · 115-135 → 10,80/11,20 · 180-240 → 10,90/11,40.
+  Se rellenan solas en informes nuevos y se pueden cambiar a mano; no se tocan en informes ya guardados.
+- Nº de factura pegado sobre el prefijo ("FA26-FA25-1276") se corrige a FA25-1276.
+
 ## Descargas
 
 - **Excel**: plantilla oficial rellenada (JSZip).
